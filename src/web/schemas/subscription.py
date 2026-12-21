@@ -34,6 +34,9 @@ class DevicesResponse(BaseModel):
     devices: list[DeviceResponse]
     current_count: int
     max_count: int
+    can_remove: bool
+    can_clear: bool
+    can_reissue: bool
 
 
 class DeviceDeleteResponse(BaseModel):
@@ -127,5 +130,19 @@ class PlanOfferResponse(BaseModel):
 class SubscriptionOffersResponse(BaseModel):
     gateways: list[GatewayOfferResponse]
     plans: list[PlanOfferResponse]
+    trial_available: bool
+    referral_enabled: bool
     has_current_subscription: bool
     current_subscription_status: Optional[str] = None
+
+
+class DevicePack(BaseModel):
+    count: int
+    prices: list[DurationGatewayPriceResponse]
+
+
+class DevicePurchaseRequest(BaseModel):
+    count: int = Field(strict=True, gt=0, le=10)
+    gateway_type: PaymentGatewayType
+    expected_amount: str = Field(max_length=32)
+    currency: str = Field(max_length=16)

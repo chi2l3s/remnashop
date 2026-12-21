@@ -318,10 +318,18 @@ const Aurora = ({
       depth: false,
       stencil: false
     });
-    if (!container || !canvas || !gl) return undefined;
+    if (!container || !canvas) return;
+    if (!gl) {
+      container.dataset.fallback = "true";
+      return;
+    }
 
     const program = link(gl);
-    if (!program) return undefined;
+    if (!program) {
+      container.dataset.fallback = "true";
+      return;
+    }
+    delete container.dataset.fallback;
     const u = program.uniforms;
 
     const buffer = gl.createBuffer();
@@ -333,7 +341,8 @@ const Aurora = ({
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduce = motionQuery.matches;
     const cache = new Map<string, number[]>();
     const parse = (value: string): number[] => {
       const cached = cache.get(value);
@@ -464,6 +473,11 @@ const Aurora = ({
       wake();
     };
 
+    const onMotionChange = () => {
+      reduce = motionQuery.matches;
+      onVisibility();
+    };
+    motionQuery.addEventListener?.('change', onMotionChange);
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
@@ -497,6 +511,7 @@ const Aurora = ({
     return () => {
       cancelAnimationFrame(raf);
       wakeRef.current = null;
+      motionQuery.removeEventListener?.('change', onMotionChange);
       resizeObserver.disconnect();
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove);

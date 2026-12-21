@@ -27,6 +27,7 @@ export const demoDashboard: DashboardData = {
     online_at: new Date(Date.now() - 4 * 60_000).toISOString(),
   },
   offers: {
+    referral_enabled:true,
     gateways: [
       { gateway_type: "YOOKASSA", currency: "RUB", currency_symbol: "₽" },
       { gateway_type: "CRYPTOMUS", currency: "USD", currency_symbol: "$" },

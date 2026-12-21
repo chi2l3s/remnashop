@@ -8,7 +8,9 @@ import {
 } from "react";
 import { Toaster, toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { TabBar } from "@ios27_design_system/react";
+import { GlassNav } from "@zakisheriff/liquid-glass";
+import "@zakisheriff/liquid-glass/styles.css";
+
 import Aurora from "./components/Aurora";
 
 import { loadDashboard } from "./api";
@@ -18,6 +20,7 @@ import { getTelegramWebApp, hapticSelection, applyTheme } from "./telegram";
 import { BrandMark, friendlyError, Glyph } from "./ui";
 import type { DashboardData, PlanOffer } from "./types";
 
+const Tools = lazy(() => import("./Tools"));
 const CheckoutDrawer = lazy(() =>
   import("./CheckoutDrawer").then((module) => ({
     default: module.CheckoutDrawer,
@@ -33,6 +36,10 @@ const tabs = [
   { id: "connect", label: "Подключение", icon: "connect" },
   { id: "profile", label: "Профиль", icon: "user" },
 ] as const;
+const navItems = tabs.map((item) => ({
+  label: item.label,
+  icon: <Glyph name={item.icon} />,
+}));
 type Tab = (typeof tabs)[number]["id"];
 type View =
   | { phase: "loading" }
@@ -52,7 +59,23 @@ function currentTab(): Tab {
 export function App() {
   const [view, setView] = useState<View>({ phase: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<Tab>(currentTab);
+  const [{ tab, direction }, setNavigation] = useState(() => ({
+    tab: currentTab(),
+    direction: 0,
+  }));
+  const index = tabs.findIndex((item) => item.id === tab);
+  const setTab = useCallback((next: Tab) => {
+    setNavigation((prev) =>
+      prev.tab === next
+        ? prev
+        : {
+            tab: next,
+            direction:
+              tabs.findIndex((item) => item.id === next) -
+              tabs.findIndex((item) => item.id === prev.tab),
+          },
+    );
+  }, []);
   const [selectedPlan, setSelectedPlan] = useState<PlanOffer | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -98,7 +121,7 @@ export function App() {
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, []);
+  }, [setTab]);
   const navigate = (next: Tab) => {
     if (next !== tab) {
       hapticSelection();
@@ -178,11 +201,14 @@ export function App() {
     <>
       <div className="polar-light" aria-hidden="true">
         <Aurora
-          colorStops={["#007aff", "#53ceff", "#218bff"]}
-          height={0.62}
-          amplitude={1.35}
-          speed={0.45}
-          opacity={theme === "dark" ? 0.29 : 0.4}
+          colorStops={["#186fff", "#64e0ff", "#197cff"]}
+          height={0.57}
+          scale={2.6}
+          blend={0.33}
+          layers={2}
+          amplitude={2.25}
+          speed={2.1}
+          opacity={theme === "dark" ? 0.56 : 0.66}
           dpr={1}
           intro={false}
           mouseInteraction={false}
@@ -236,7 +262,14 @@ export function App() {
                 </Button>
               </div>
             </header>
-            <main className="page-content" id="page-content">
+            <main
+              key={tab}
+              className={
+                "page-content " +
+                (!direction ? "" : direction > 0 ? "enter-next" : "enter-prev")
+              }
+              id="page-content"
+            >
               {tab === "subscription" && (
                 <Overview
                   data={view.data}
@@ -257,6 +290,7 @@ export function App() {
               )}
               {tab === "profile" && (
                 <Profile
+                  onPanel={openPanel}
                   data={view.data}
                   theme={theme}
                   onTheme={changeTheme}
@@ -282,14 +316,12 @@ export function App() {
               )}
             </main>
             <div className="nav-dock">
-              <TabBar
+              <GlassNav
                 aria-label="Основная навигация"
-                active={tab}
-                onChange={(id) => navigate(id as Tab)}
-                items={tabs.map((item) => ({
-                  ...item,
-                  icon: <Glyph name={item.icon} />,
-                }))}
+                activeIndex={index}
+                items={navItems}
+                intensity={6}
+                onChange={(i) => navigate(tabs[i].id)}
               />
             </div>
           </div>
@@ -305,7 +337,19 @@ export function App() {
                 onRefresh={refresh}
               />
             ) : null}
-            {panel ? (
+            {panel &&
+            panel !== "guide" &&
+            panel !== "help" &&
+            panel !== "details" ? (
+              <Tools
+                key={panelSession}
+                panel={panel}
+                open={panelOpen}
+                demo={view.demo}
+                onClose={() => setPanelOpen(false)}
+                refresh={refresh}
+              />
+            ) : panel ? (
               <InfoDrawer
                 key={panelSession}
                 panel={panel}

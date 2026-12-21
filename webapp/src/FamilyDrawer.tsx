@@ -151,6 +151,7 @@ export function FamilyDrawer({
                 <Button
                   className="round-button"
                   aria-label="Назад"
+                  disabled={busy}
                   onClick={onBack}
                 >
                   <Glyph name="back" />

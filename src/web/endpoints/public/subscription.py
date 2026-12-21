@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Optional
 
 from dishka import FromDishka
@@ -39,6 +40,7 @@ from src.core.enums import (
     AuthType,
     PaymentGatewayType,
     PurchaseType,
+    SubscriptionStatus,
     TransactionStatus,
 )
 from src.core.exceptions import (
@@ -69,6 +71,7 @@ from src.web.schemas import (
     TrialActivateResponse,
     TrialPurchaseRequest,
 )
+from src.web.schemas.subscription import DevicePack, DevicePurchaseRequest
 
 from ._common import CurrentUser
 
@@ -153,10 +156,10 @@ async def get_current_subscription(
         status=current_subscription.current_status.value,
         is_trial=current_subscription.is_trial,
         traffic_limit=current_subscription.traffic_limit,
-        device_limit=current_subscription.device_limit,
+        device_limit=current_subscription.total_device_limit,
         traffic_limit_strategy=current_subscription.traffic_limit_strategy.value,
         expire_at=current_subscription.expire_at,
-        url=current_subscription.url,
+        url=remna_user.subscription_url if remna_user else current_subscription.url,
         plan_name=current_subscription.plan_snapshot.name,
         plan_duration_days=current_subscription.plan_snapshot.duration,
         used_traffic_bytes=remna_user.used_traffic_bytes if remna_user else None,
@@ -168,6 +171,7 @@ async def get_current_subscription(
 @router.get("/devices", response_model=DevicesResponse)
 @inject
 async def get_subscription_devices(
+    settings_dao: FromDishka[SettingsDao],
     user: CurrentUser,
     subscription_dao: FromDishka[SubscriptionDao],
     remnawave: FromDishka[Remnawave],
@@ -177,10 +181,14 @@ async def get_subscription_devices(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subscription not found")
 
     devices = await remnawave.get_devices(current_subscription.user_remna_id)
+    extra = (await settings_dao.get()).extra
     return DevicesResponse(
+        can_remove=extra.device_single_reset.enabled,
+        can_clear=extra.device_all_reset.enabled,
+        can_reissue=extra.link_reset.enabled,
         devices=[_to_device_response(device) for device in devices],
         current_count=len(devices),
-        max_count=current_subscription.device_limit,
+        max_count=current_subscription.total_device_limit,
     )
 
 
@@ -191,10 +199,15 @@ async def delete_subscription_device(
     user: CurrentUser,
     delete_user_device: FromDishka[DeleteUserDevice],
 ) -> DeviceDeleteResponse:
-    deleted = await delete_user_device(
-        user,
-        DeleteUserDeviceDto(user_id=user.id, hwid=hwid),
-    )
+    try:
+        deleted = await delete_user_device(
+            user,
+            DeleteUserDeviceDto(user_id=user.id, hwid=hwid),
+        )
+    except CooldownError as exc:
+        raise HTTPException(429, "Пока нельзя отключить устройство") from exc
+    except ValueError as exc:
+        raise HTTPException(409, "Отключение недоступно") from exc
     return DeviceDeleteResponse(deleted=deleted)
 
 
@@ -542,6 +555,8 @@ async def extend_subscription(
 @router.get("/offers", response_model=SubscriptionOffersResponse)
 @inject
 async def get_subscription_offers(
+    settings_dao: FromDishka[SettingsDao],
+    get_available_trial: FromDishka[GetAvailableTrial],
     user: CurrentUser,
     subscription_dao: FromDishka[SubscriptionDao],
     payment_gateway_dao: FromDishka[PaymentGatewayDao],
@@ -633,11 +648,133 @@ async def get_subscription_offers(
         for gateway in web_gateways
     ]
 
+    trial = None if current_subscription else await get_available_trial.system(user)
     return SubscriptionOffersResponse(
+        trial_available=bool(trial and trial.durations),
+        referral_enabled=(await settings_dao.get()).referral.enable,
         gateways=gateway_offers,
         plans=plan_offers,
         has_current_subscription=bool(current_subscription),
         current_subscription_status=(
             current_subscription.current_status.value if current_subscription else None
         ),
+    )
+
+
+_DEVICE_COUNTS = (1, 2, 3, 5, 10)
+
+
+@router.get("/device-packs")
+@inject
+async def device_packs(
+    user: CurrentUser,
+    settings_dao: FromDishka[SettingsDao],
+    subscription_dao: FromDishka[SubscriptionDao],
+    payment_gateway_dao: FromDishka[PaymentGatewayDao],
+    pricing_service: FromDishka[PricingService],
+) -> list[DevicePack]:
+    _assert_web_purchase_email_verified(user)
+    subscription = await subscription_dao.get_current(user.id)
+    purchase = (await settings_dao.get()).extra.device_purchase
+    if (
+        not purchase.enabled
+        or not subscription
+        or subscription.is_trial
+        or subscription.device_limit <= 0
+        or subscription.current_status != SubscriptionStatus.ACTIVE
+    ):
+        return []
+    gateways = await payment_gateway_dao.get_active()
+    packs = []
+    for count in _DEVICE_COUNTS:
+        prices = []
+        for gateway in gateways:
+            if (
+                gateway.type == PaymentGatewayType.TELEGRAM_STARS
+                or not gateway.settings
+                or not gateway.settings.is_configured
+            ):
+                continue
+            unit = Decimal(purchase.get_price(gateway.currency))
+            if unit <= 0:
+                continue
+            price = pricing_service.calculate(user, unit * count, gateway.currency)
+            prices.append(
+                DurationGatewayPriceResponse(
+                    gateway_type=gateway.type,
+                    currency=gateway.currency.value,
+                    currency_symbol=gateway.currency.symbol,
+                    original_amount=str(price.original_amount),
+                    final_amount=str(price.final_amount),
+                    discount_percent=price.discount_percent,
+                    is_free=price.is_free,
+                )
+            )
+        if prices:
+            packs.append(DevicePack(count=count, prices=prices))
+    return packs
+
+
+@router.post("/device-packs/purchase")
+@inject
+async def purchase_devices(
+    body: DevicePurchaseRequest,
+    user: CurrentUser,
+    settings_dao: FromDishka[SettingsDao],
+    subscription_dao: FromDishka[SubscriptionDao],
+    payment_gateway_dao: FromDishka[PaymentGatewayDao],
+    pricing_service: FromDishka[PricingService],
+    create_payment: FromDishka[CreatePayment],
+    process_payment: FromDishka[ProcessPayment],
+) -> PaymentInitResponse:
+    _assert_web_purchase_email_verified(user)
+    await _validate_gateway_for_web(body.gateway_type, payment_gateway_dao)
+    subscription = await subscription_dao.get_current(user.id)
+    purchase = (await settings_dao.get()).extra.device_purchase
+    gateway = await payment_gateway_dao.get_by_type(body.gateway_type)
+    if (
+        not gateway
+        or body.count not in _DEVICE_COUNTS
+        or not purchase.enabled
+        or not subscription
+        or subscription.is_trial
+        or subscription.device_limit <= 0
+        or subscription.current_status != SubscriptionStatus.ACTIVE
+    ):
+        raise HTTPException(409, "Покупка мест недоступна")
+    unit = Decimal(purchase.get_price(gateway.currency))
+    if unit <= 0:
+        raise HTTPException(409, "Способ оплаты недоступен")
+    pricing = pricing_service.calculate(user, unit * body.count, gateway.currency)
+    if body.expected_amount != str(pricing.final_amount) or body.currency != gateway.currency.value:
+        raise HTTPException(409, "Цена изменилась. Откройте список устройств заново")
+    payment = await create_payment(
+        user,
+        CreatePaymentDto(
+            plan_snapshot=subscription.plan_snapshot,
+            pricing=pricing,
+            purchase_type=PurchaseType.DEVICES,
+            gateway_type=body.gateway_type,
+            devices_count=body.count,
+        ),
+    )
+    tx_status = TransactionStatus.PENDING
+    if pricing.is_free:
+        await process_payment.system(
+            ProcessPaymentDto(
+                payment_id=payment.id,
+                new_transaction_status=TransactionStatus.COMPLETED,
+                gateway_type=body.gateway_type,
+            ),
+        )
+        tx_status = TransactionStatus.COMPLETED
+
+    return PaymentInitResponse(
+        payment_id=str(payment.id),
+        payment_url=payment.url,
+        purchase_type=PurchaseType.DEVICES.value,
+        status=tx_status.value,
+        is_free=pricing.is_free,
+        final_amount=str(pricing.final_amount),
+        currency=gateway.currency.symbol,
     )

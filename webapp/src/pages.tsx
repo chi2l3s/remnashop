@@ -19,7 +19,8 @@ import {
 } from "./ui";
 import type { DashboardData, PlanOffer, SubscriptionInfo } from "./types";
 
-export type Panel = "guide" | "details" | "help" | null;
+export type Tool = "devices" | "invite" | "promo" | "trial";
+export type Panel = Tool | "guide" | "details" | "help" | null;
 export const statuses: Record<string, string> = {
   ACTIVE: "Активна",
   EXPIRED: "Истекла",
@@ -213,6 +214,22 @@ export function Overview({
             </div>
           ) : null}
           <section className="menu-group">
+            {s ? (
+              <Row
+                icon="phone"
+                title="Мои устройства"
+                subtitle="Список, лимит и замена ключа"
+                onClick={() => onPanel("devices")}
+              />
+            ) : (
+              data.offers.trial_available && (
+                <Row
+                  icon="shield"
+                  title="Пробный доступ"
+                  onClick={() => onPanel("trial")}
+                />
+              )
+            )}
             <Row
               icon="connect"
               title="Подключить устройство"
@@ -426,6 +443,7 @@ export function Profile({
   onRefresh,
   refreshing,
   onHelp,
+  onPanel,
 }: {
   data: DashboardData;
   theme: "light" | "dark";
@@ -433,6 +451,7 @@ export function Profile({
   onRefresh: () => void;
   refreshing: boolean;
   onHelp: () => void;
+  onPanel: (panel: Panel) => void;
 }) {
   return (
     <>
@@ -464,6 +483,28 @@ export function Profile({
               </div>
             ) : null}
           </dl>
+          <section className="menu-group">
+            {data.subscription && (
+              <Row
+                icon="phone"
+                title="Мои устройства"
+                onClick={() => onPanel("devices")}
+              />
+            )}
+            <Row
+              icon="receipt"
+              title="Активировать промокод"
+              onClick={() => onPanel("promo")}
+            />
+            {data.offers.referral_enabled &&
+              data.subscription?.status === "ACTIVE" && (
+                <Row
+                  icon="user"
+                  title="Пригласить друзей"
+                  onClick={() => onPanel("invite")}
+                />
+              )}
+          </section>
           <section className="menu-group">
             <Row
               icon={theme === "light" ? "sun" : "moon"}

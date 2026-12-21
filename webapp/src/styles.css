@@ -1804,39 +1804,6 @@ dd {
   background: linear-gradient(transparent, var(--bg) 35%);
   padding-inline: 12px;
 }
-.nav-dock .ios27-tabbar {
-  pointer-events: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: 4px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 480px);
-  box-shadow: 0 6px 20px #0000000c;
-}
-.nav-dock .ios27-tabbar-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: clamp(10px, 2.7vw, 12px);
-  border-radius: 17px;
-  min-height: 54px;
-  transition:
-    background 0.18s,
-    color 0.18s;
-}
-.nav-dock .ios27-tabbar-item svg {
-  width: 20px;
-  height: 20px;
-}
-.nav-dock .ios27-tabbar-item.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 .choice-list {
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
@@ -1867,16 +1834,11 @@ dd {
 .family-drawer {
   background: var(--surface);
 }
-@media (prefers-reduced-motion: reduce) {
-  .nav-dock .ios27-tabbar-item {
-    transition: none;
-  }
-}
 
 .primary-button {
-  background: linear-gradient(#007aff, #0068df);
+  background: #007aff;
   color: white;
-  box-shadow: 0 3px 8px #007aff21;
+  box-shadow: none;
 }
 .status.active i {
   background: #9eeaff;
@@ -1937,7 +1899,7 @@ dd {
 }
 .app-shell .menu-group,
 .app-shell [data-slot="card"]:not(.connection-visual),
-.nav-dock .ios27-tabbar {
+.nav-dock .lg-track {
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   backdrop-filter: blur(22px);
 }
@@ -1961,22 +1923,7 @@ button:is(.avatar-button, .round-button, .copy-action) {
 .nav-dock {
   background: none;
 }
-.nav-dock .ios27-tabbar {
-  border-radius: var(--ios27-radius-glass);
-  gap: 0;
-  padding: var(--ios27-space-1);
-}
-.nav-dock .ios27-tabbar-item {
-  padding: 0;
-  border-radius: var(--ios27-radius-full);
-}
-.nav-dock .ios27-tabbar-item.is-active {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.nav-dock .ios27-tabbar-label {
-  font-size: clamp(10px, 2.7vw, 12px);
-}
+
 :where(.app-shell, .family-drawer, .error-screen) svg:not(.payment-logo svg) {
   color: var(--ios27-color-label-primary) !important;
 }
@@ -1986,7 +1933,162 @@ button:is(.avatar-button, .round-button, .copy-action) {
 @media (prefers-reduced-transparency: reduce) {
   .app-shell .menu-group,
   .app-shell [data-slot="card"]:not(.connection-visual),
-  .nav-dock .ios27-tabbar {
+  .nav-dock .lg-track {
     background: var(--surface);
   }
+}
+
+.app-shell {
+  overflow-x: clip;
+}
+.nav-dock .lg-track--tabbar {
+  pointer-events: auto;
+  width: min(100%, 480px);
+  --lg-item-w: 0px;
+  --lg-tab-selection: color-mix(in srgb, #007aff 19%, transparent);
+  --lg-fill: color-mix(in srgb, var(--surface) 66%, transparent);
+  --lg-fg: var(--text);
+  --lg-accent: var(--accent);
+}
+.nav-dock .lg-track__item {
+  padding-inline: 0;
+  transform: none;
+  font-size: clamp(9px, 2.7vw, 12px);
+}
+.nav-dock .lg-nav__icon svg {
+  width: 22px;
+  height: 22px;
+}
+.polar-light .aurora-container[data-fallback] {
+  background:
+    radial-gradient(ellipse at 30% 15%, #51dfffaa, transparent 56%),
+    radial-gradient(ellipse at 90% 27%, #167dff99, transparent 62%);
+}
+.polar-light {
+  overflow: hidden;
+  background: linear-gradient(160deg, #007aff22, transparent 58%, #00bbff30);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .polar-light .aurora-container {
+    animation: tide 9s ease-in-out infinite alternate;
+  }
+  @keyframes tide {
+    from {
+      transform: scale(1.19) translate(-6%, -5%);
+    }
+    to {
+      transform: scale(1.19) translate(6%, 6%);
+    }
+  }
+}
+.tool-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.tool-body input,
+.tool-link {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--subtle);
+  color: var(--text);
+  width: 100%;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.tool-body p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tool-body .menu-row {
+  width: 100%;
+}
+.tool-body .danger {
+  color: #dc3545;
+  background: var(--subtle);
+}
+.pack-options {
+  display: flex;
+  gap: 6px;
+}
+.pack-options button {
+  flex: 1;
+  padding: 12px 0;
+  background: var(--subtle);
+  border-radius: 14px;
+}
+.pack-options [aria-pressed="true"] {
+  background: #007aff;
+  color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter-next {
+    --offset: 26px;
+  }
+  .enter-prev {
+    --offset: -26px;
+  }
+  .enter-next,
+  .enter-prev {
+    animation: tab-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes tab-in {
+    from {
+      opacity: 0.35;
+      transform: translateX(var(--offset));
+    }
+  }
+}
+
+button.lg-button {
+  --lg-glass-shadow: 0 0 transparent;
+  --lg-glow: transparent;
+  box-shadow: none;
+  white-space: normal;
+  line-height: 1.2;
+}
+button.lg-button.primary-button {
+  background: #007aff;
+  color: #fff;
+}
+button.lg-button.primary-button[data-pressed] {
+  background: #0067d8;
+}
+button.lg-button.secondary-button {
+  color: var(--text);
+}
+button.lg-button.text-button {
+  color: var(--accent);
+}
+button.lg-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.pack-options .lg-button {
+  padding: 0;
+  min-width: 0;
+  height: 44px;
+}
+
+button.lg-button::before {
+  opacity: 0;
+}
+button.lg-button.avatar-button {
+  height: 44px;
+  width: 44px;
+}
+.pack-options button.lg-button[aria-pressed="true"] {
+  background-color: #007aff;
+  color: #fff;
+}
+.pack-options button.lg-button[aria-pressed="false"] {
+  background-color: var(--subtle);
+  color: var(--text);
+}
+
+button.lg-button--filled svg {
+  color: #fff !important;
 }

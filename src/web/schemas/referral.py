@@ -9,6 +9,9 @@ class ReferralRewardLevelResponse(BaseModel):
 class ReferralProgramResponse(BaseModel):
     enabled: bool
     referral_code: str
+    referral_url: str
+    can_reset: bool
+    points: int
     invited_count: int
     invited_with_payment_count: int
     reward_type: str

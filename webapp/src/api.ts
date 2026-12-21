@@ -19,7 +19,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_ROOT}${path}`, {
     credentials: "include",
     ...init,
@@ -33,7 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = "Не удалось выполнить запрос";
     try {
       const body = (await response.json()) as { detail?: string };
-      if (body.detail) message = body.detail;
+      if (typeof body.detail === "string") message = body.detail;
     } catch {
       // Keep the friendly fallback for non-JSON proxy errors.
     }

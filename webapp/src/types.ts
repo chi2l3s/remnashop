@@ -74,6 +74,8 @@ export interface PlanOffer {
 }
 
 export interface SubscriptionOffers {
+  trial_available?: boolean;
+  referral_enabled?: boolean;
   gateways: GatewayOffer[];
   plans: PlanOffer[];
   has_current_subscription: boolean;

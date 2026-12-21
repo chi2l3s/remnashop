@@ -20,6 +20,7 @@ export interface TelegramWebApp {
   expand(): void;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
+  openTelegramLink?(url: string): void;
   openLink(url: string, options?: { try_instant_view?: boolean }): void;
   HapticFeedback?: TelegramHaptics;
   BackButton?: {
@@ -96,7 +97,9 @@ export function hapticResult(type: "success" | "error" | "warning"): void {
 export function openExternalLink(url: string): void {
   const app = getTelegramWebApp();
   if (app?.initData) {
-    app.openLink(url);
+    if (url.startsWith("https://t.me/") && app.openTelegramLink)
+      app.openTelegramLink(url);
+    else app.openLink(url);
     return;
   }
   window.open(url, "_blank", "noopener,noreferrer");
