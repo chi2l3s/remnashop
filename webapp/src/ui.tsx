@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { ApiError } from "./api";
 import { hapticResult } from "./telegram";
 import type { GatewayPrice, PaymentGatewayType } from "./types";
@@ -208,7 +208,9 @@ export function PaymentLogo({ type }: { type: PaymentGatewayType }) {
       ) : (
         <Glyph name="receipt" />
       )}
-      <span className="logo-fallback">{gatewayNames[type].slice(0, 1)}</span>
+      <span className="logo-fallback" aria-hidden="true">
+        {gatewayNames[type].slice(0, 1)}
+      </span>
     </span>
   );
 }
@@ -239,10 +241,12 @@ export async function copyKey(value: string) {
       if (!copied) throw new Error("Clipboard unavailable");
     }
     hapticResult("success");
-    toast.success("Ключ скопирован");
+    toast.add({ title: "Ключ скопирован", type: "success" });
   } catch {
-    toast.error(
-      "Не удалось скопировать. Нажмите и удерживайте ключ, чтобы выделить его.",
-    );
+    toast.add({
+      title: "Не удалось скопировать ключ",
+      description: "Нажмите и удерживайте ключ, чтобы выделить его.",
+      type: "error",
+    });
   }
 }

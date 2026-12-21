@@ -1,13 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Toaster, toast } from "sonner";
+import Aurora from "./components/Aurora";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Toaster, toast } from "@/components/ui/toast";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loadDashboard } from "./api";
-import { CheckoutDrawer } from "./CheckoutDrawer";
-import { InfoDrawer } from "./InfoDrawer";
 import { Overview, Plans, Connection, Profile, type Panel } from "./pages";
 import { demoDashboard } from "./demo";
 import { getTelegramWebApp, hapticSelection, applyTheme } from "./telegram";
 import { BrandMark, friendlyError, Glyph } from "./ui";
 import type { DashboardData, PlanOffer } from "./types";
+
+const CheckoutDrawer = lazy(() =>
+  import("./CheckoutDrawer").then((module) => ({
+    default: module.CheckoutDrawer,
+  })),
+);
+const InfoDrawer = lazy(() =>
+  import("./InfoDrawer").then((module) => ({ default: module.InfoDrawer })),
+);
 
 const tabs = [
   { id: "subscription", label: "Подписка", icon: "home" },
@@ -158,6 +175,18 @@ export function App() {
   }, [checkoutOpen, panelOpen, tab, initData]);
   return (
     <>
+      <div className="signal-field" aria-hidden="true">
+        <Aurora
+          colorStops={["#5366ff", "#13e4bd", "#658aff"]}
+          height={0.65}
+          blend={0.6}
+          speed={0.56}
+          opacity={theme === "light" ? 0.44 : 0.32}
+          dpr={1}
+          mouseInteraction={false}
+          intro={false}
+        />
+      </div>
       {view.phase === "loading" ? (
         <main className="app-shell skeleton-shell" aria-busy="true">
           <div className="skeleton skeleton-top" />
@@ -170,23 +199,22 @@ export function App() {
       {view.phase === "error" ? (
         <main className="error-screen">
           <BrandMark />
-          <p className="kicker">remna · Telegram mini app</p>
+          <p className="kicker">Remna VPN</p>
           <h1>{initData ? "Не удалось загрузить" : "Начните с Telegram"}</h1>
           <p>{view.message}</p>
-          <button
-            className="primary-button"
-            onClick={() => setAttempt((n) => n + 1)}
-          >
-            Попробовать снова <Glyph name="refresh" />
-          </button>
+          {initData ? (
+            <Button
+              className="primary-button"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              Попробовать снова <Glyph name="refresh" />
+            </Button>
+          ) : null}
         </main>
       ) : null}
       {view.phase === "ready" ? (
         <>
-          <div
-            className="app-shell"
-            data-sheet-open={checkoutOpen || panelOpen}
-          >
+          <div className="app-shell">
             <header className="app-header">
               <a
                 className="brand"
@@ -194,117 +222,104 @@ export function App() {
                 aria-label="Remna — подписка"
               >
                 <BrandMark />
-                <span>
-                  remna<span className="brand-dot">.</span>
-                </span>
+                <span>remna</span>
               </a>
               <div className="header-right">
                 {view.demo ? <span className="preview-label">Демо</span> : null}
-                <button
+                <Button
                   className="avatar-button"
+                  variant="outline"
+                  size="icon"
                   aria-label="Открыть профиль"
                   onClick={() => navigate("profile")}
                 >
                   {view.data.user.name.slice(0, 1).toUpperCase()}
-                </button>
+                </Button>
               </div>
             </header>
-            <main className="page-content" id="page-content">
-              {tab === "subscription" ? (
-                <Overview
-                  data={view.data}
-                  onPlan={renew}
-                  onConnect={() => navigate("connect")}
-                  onPanel={openPanel}
-                />
-              ) : null}
-              {tab === "plans" ? (
-                <Plans data={view.data} onSelect={openPlan} />
-              ) : null}
-              {tab === "connect" ? (
-                <Connection
-                  data={view.data}
-                  onGuide={() => openPanel("guide")}
-                  onPlan={() => navigate("plans")}
-                />
-              ) : null}
-              {tab === "profile" ? (
-                <Profile
-                  data={view.data}
-                  theme={theme}
-                  onTheme={changeTheme}
-                  refreshing={refreshing}
-                  onRefresh={() => {
-                    if (!refreshing)
-                      void refresh()
-                        .then(() => toast.success("Данные обновлены"))
-                        .catch((error) => toast.error(friendlyError(error)));
-                  }}
-                  onHelp={() => openPanel("help")}
-                />
-              ) : null}
-            </main>
+            <Tabs value={tab} onValueChange={(value) => navigate(value as Tab)}>
+              <main className="page-content" id="page-content">
+                <TabsContent value="subscription">
+                  <Overview
+                    data={view.data}
+                    onPlan={renew}
+                    onConnect={() => navigate("connect")}
+                    onPanel={openPanel}
+                  />
+                </TabsContent>
+                <TabsContent value="plans">
+                  <Plans data={view.data} onSelect={openPlan} />
+                </TabsContent>
+                <TabsContent value="connect">
+                  <Connection
+                    data={view.data}
+                    onGuide={() => openPanel("guide")}
+                    onPlan={() => navigate("plans")}
+                  />
+                </TabsContent>
+                <TabsContent value="profile">
+                  <Profile
+                    data={view.data}
+                    theme={theme}
+                    onTheme={changeTheme}
+                    refreshing={refreshing}
+                    onRefresh={() => {
+                      if (!refreshing)
+                        void refresh()
+                          .then(() =>
+                            toast.add({
+                              title: "Данные обновлены",
+                              type: "success",
+                            }),
+                          )
+                          .catch((error) =>
+                            toast.add({
+                              title: friendlyError(error),
+                              type: "error",
+                            }),
+                          );
+                    }}
+                    onHelp={() => openPanel("help")}
+                  />
+                </TabsContent>
+              </main>
+              <div className="nav-dock">
+                <TabsList variant="dock" aria-label="Основная навигация">
+                  {tabs.map((item) => (
+                    <TabsTrigger key={item.id} value={item.id}>
+                      <Glyph name={item.icon} />
+                      <span>{item.label}</span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+            </Tabs>
           </div>
-          <div className="nav-dock">
-            <nav className="bottom-nav" aria-label="Основная навигация">
-              <span
-                className="nav-indicator"
-                style={{
-                  transform: `translateX(${tabs.findIndex((item) => item.id === tab) * 100}%)`,
-                }}
+          <Suspense fallback={null}>
+            {selectedPlan ? (
+              <CheckoutDrawer
+                key={checkoutSession}
+                plan={selectedPlan}
+                data={view.data}
+                demo={view.demo}
+                open={checkoutOpen}
+                onClose={() => setCheckoutOpen(false)}
+                onRefresh={refresh}
               />
-              {tabs.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className={tab === item.id ? "nav-item selected" : "nav-item"}
-                  aria-current={tab === item.id ? "page" : undefined}
-                  onClick={() => {
-                    if (tab !== item.id) hapticSelection();
-                  }}
-                >
-                  <Glyph name={item.icon} />
-                  <span>{item.label}</span>
-                </a>
-              ))}
-            </nav>
-          </div>
-          {selectedPlan ? (
-            <CheckoutDrawer
-              key={checkoutSession}
-              plan={selectedPlan}
-              data={view.data}
-              demo={view.demo}
-              open={checkoutOpen}
-              onClose={() => setCheckoutOpen(false)}
-              onRefresh={refresh}
-            />
-          ) : null}
-          <InfoDrawer
-            key={panelSession}
-            panel={panel}
-            data={view.data}
-            open={panelOpen}
-            onClose={() => setPanelOpen(false)}
-          />
+            ) : null}
+            {panel ? (
+              <InfoDrawer
+                key={panelSession}
+                panel={panel}
+                data={view.data}
+                open={panelOpen}
+                onClose={() => setPanelOpen(false)}
+              />
+            ) : null}
+          </Suspense>
         </>
       ) : null}
-      <Toaster
-        theme={theme}
-        position="top-center"
-        closeButton
-        toastOptions={{
-          style: {
-            background: "var(--surface)",
-            color: "var(--text)",
-            border: "1px solid var(--line)",
-            borderRadius: "18px",
-          },
-        }}
-        mobileOffset={{
-          top: "calc(16px + var(--tg-content-safe-area-inset-top, 0px) + var(--tg-safe-area-inset-top, 0px))",
-        }}
-      />
+      <Toaster limit={3} />
     </>
   );
 }

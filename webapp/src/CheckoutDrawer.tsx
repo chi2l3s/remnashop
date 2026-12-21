@@ -1,5 +1,8 @@
+import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { ChoiceCard } from "./ChoiceCard";
 import { createPayment } from "./api";
 import { FamilyDrawer } from "./FamilyDrawer";
 import {
@@ -78,12 +81,13 @@ export function CheckoutDrawer({
     setChecking(true);
     try {
       await onRefresh();
-      toast("Данные подписки обновлены", {
+      toast.add({
+        title: "Данные подписки обновлены",
         description:
           "После подтверждения оплаты новый срок появится на главной.",
       });
     } catch (err) {
-      toast.error(friendlyError(err));
+      toast.add({ title: friendlyError(err), type: "error" });
     } finally {
       setChecking(false);
     }
@@ -142,7 +146,7 @@ export function CheckoutDrawer({
               ? "Предпросмотр оплаты"
               : "Платёж создан"
       }
-      description={step < 3 ? `${plan.name} · шаг ${step + 1} из 3` : plan.name}
+      description={step < 3 ? `${plan.name}. Шаг ${step + 1} из 3` : plan.name}
       pageKey={String(step)}
       direction={direction}
       onBack={
@@ -164,37 +168,31 @@ export function CheckoutDrawer({
         <>
           {step === 0 ? (
             <>
-              <p className="sheet-lead">Сколько времени вам нужно?</p>
-              <div
+              <RadioGroup
                 className="choice-list"
-                role="group"
                 aria-label="Срок подписки"
+                value={String(days)}
+                onValueChange={(value) => {
+                  const next = available.find(
+                    (item) => item.days === Number(value),
+                  );
+                  if (!next) return;
+                  setDays(next.days);
+                  setGateway(
+                    next.prices.find((item) => item.gateway_type === gateway)
+                      ?.gateway_type ?? next.prices[0].gateway_type,
+                  );
+                  hapticSelection();
+                }}
               >
                 {available.map((item) => {
                   const shown =
                     item.prices.find((p) => p.gateway_type === gateway) ??
                     item.prices[0];
                   return (
-                    <button
-                      className={`choice-row ${days === item.days ? "selected" : ""}`}
-                      key={item.days}
-                      aria-pressed={days === item.days}
-                      onClick={() => {
-                        setDays(item.days);
-                        setGateway(shown.gateway_type);
-                        hapticSelection();
-                      }}
-                    >
-                      <span className="selection-dot">
-                        {days === item.days ? <Glyph name="check" /> : null}
-                      </span>
+                    <ChoiceCard key={item.days} value={String(item.days)}>
                       <span className="row-copy">
                         <strong>{durationLabel(item.days)}</strong>
-                        <small>
-                          {item.days === 0
-                            ? "Без ограничения срока"
-                            : `${item.days} дней доступа`}
-                        </small>
                       </span>
                       <span className="choice-price">
                         <strong>{money(shown)}</strong>
@@ -204,59 +202,50 @@ export function CheckoutDrawer({
                           </small>
                         ) : null}
                       </span>
-                    </button>
+                    </ChoiceCard>
                   );
                 })}
-              </div>
+              </RadioGroup>
               <p className="sheet-note">
                 {renewal
                   ? "Добавим срок к действующей подписке."
                   : "Срок начнётся после активации."}
               </p>
-              <button className="primary-button" onClick={() => go(1)}>
+              <Button className="primary-button" onClick={() => go(1)}>
                 Выбрать оплату <Glyph name="arrow" />
-              </button>
+              </Button>
             </>
           ) : null}
           {step === 1 ? (
             <>
-              <p className="sheet-lead">Как вам удобнее оплатить?</p>
-              <div
+              <RadioGroup
                 className="choice-list"
-                role="group"
                 aria-label="Способ оплаты"
+                value={price.gateway_type}
+                onValueChange={(value) => {
+                  setGateway(
+                    duration.prices.find((item) => item.gateway_type === value)
+                      ?.gateway_type,
+                  );
+                  hapticSelection();
+                }}
               >
                 {duration.prices.map((item) => (
-                  <button
-                    key={item.gateway_type}
-                    className={`choice-row payment-choice ${item.gateway_type === price.gateway_type ? "selected" : ""}`}
-                    aria-pressed={item.gateway_type === price.gateway_type}
-                    onClick={() => {
-                      setGateway(item.gateway_type);
-                      hapticSelection();
-                    }}
-                  >
+                  <ChoiceCard key={item.gateway_type} value={item.gateway_type}>
                     <PaymentLogo type={item.gateway_type} />
                     <span className="row-copy">
                       <strong>{gatewayNames[item.gateway_type]}</strong>
-                      <small>
-                        {item.currency} · {money(item)}
-                      </small>
+                      <small>{money(item)}</small>
                     </span>
-                    <span className="selection-dot">
-                      {item.gateway_type === price.gateway_type ? (
-                        <Glyph name="check" />
-                      ) : null}
-                    </span>
-                  </button>
+                  </ChoiceCard>
                 ))}
-              </div>
+              </RadioGroup>
               <p className="sheet-note">
                 Оплата откроется на странице выбранного сервиса.
               </p>
-              <button className="primary-button" onClick={() => go(2)}>
+              <Button className="primary-button" onClick={() => go(2)}>
                 Продолжить <Glyph name="arrow" />
-              </button>
+              </Button>
             </>
           ) : null}
           {step === 2 ? (
@@ -264,9 +253,6 @@ export function CheckoutDrawer({
               <div className="order-summary">
                 <span>{renewal ? "Продление подписки" : "Подписка"}</span>
                 <strong>{plan.name}</strong>
-                <p>
-                  {durationLabel(days)} · {plan.device_limit || "∞"} устройств
-                </p>
               </div>
               <dl className="details-list">
                 <div>
@@ -306,7 +292,7 @@ export function CheckoutDrawer({
                   {error}
                 </p>
               ) : null}
-              <button
+              <Button
                 className="primary-button"
                 disabled={submitting}
                 onClick={() => void pay()}
@@ -323,7 +309,7 @@ export function CheckoutDrawer({
                     <Glyph name="arrow" />
                   </>
                 )}
-              </button>
+              </Button>
               <p className="sheet-note">
                 {price.is_free
                   ? "Платёжные данные не потребуются"
@@ -355,26 +341,27 @@ export function CheckoutDrawer({
                     : "После подтверждения платёжным сервисом подписка обновится автоматически."}
               </p>
               {payment.payment_url ? (
-                <button
+                <Button
                   className="primary-button"
                   onClick={() => openExternalLink(payment.payment_url!)}
                 >
                   Открыть оплату <Glyph name="external" />
-                </button>
+                </Button>
               ) : null}
               {!demo && payment.status !== "COMPLETED" ? (
-                <button
+                <Button
                   className="secondary-button"
                   disabled={checking}
+                  variant="outline"
                   onClick={() => void check()}
                 >
                   {checking ? "Обновляем…" : "Обновить подписку"}
                   <Glyph name="refresh" />
-                </button>
+                </Button>
               ) : null}
-              <button className="text-button" onClick={onClose}>
+              <Button className="text-button" onClick={onClose} variant="ghost">
                 Вернуться в приложение
-              </button>
+              </Button>
             </div>
           ) : null}
         </>

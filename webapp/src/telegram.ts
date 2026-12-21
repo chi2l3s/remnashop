@@ -62,7 +62,9 @@ export function prepareTelegramWebApp(): TelegramWebApp | null {
 
 export function applyTheme(theme: "light" | "dark"): void {
   document.documentElement.dataset.theme = theme;
-  const color = theme === "light" ? "#f6f5f2" : "#171817";
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  document.documentElement.dataset.meniscusMotion = "system";
+  const color = theme === "light" ? "#e9f4f4" : "#0d2028";
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", color);

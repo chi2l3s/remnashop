@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { ChoiceCard } from "./ChoiceCard";
 import { FamilyDrawer } from "./FamilyDrawer";
 import { Row, statuses, type Panel } from "./pages";
 import { hapticSelection, openExternalLink } from "./telegram";
 import { BrandMark, copyKey, dateLabel, Glyph, trafficLabel } from "./ui";
 import type { DashboardData } from "./types";
 
-const platforms = ["iPhone / iPad", "Android", "Windows", "macOS"];
+const platforms = ["iPhone и iPad", "Android", "Windows", "macOS"];
 export function InfoDrawer({
   panel,
   data,
@@ -38,7 +41,7 @@ export function InfoDrawer({
       onClose={onClose}
       title={titles[step] ?? titles[0]}
       description={
-        panel === "guide" ? `${platform} · ${step + 1} из 3` : "remna"
+        panel === "guide" ? `${platform}. Шаг ${step + 1} из 3` : "Remna VPN"
       }
       pageKey={`${panel}-${step}`}
       direction={direction}
@@ -73,73 +76,68 @@ export function InfoDrawer({
               <dd>{trafficLabel(s.used_traffic_bytes)}</dd>
             </div>
           </dl>
-          <button className="primary-button" onClick={onClose}>
+          <Button className="primary-button" onClick={onClose}>
             Понятно <Glyph name="check" />
-          </button>
+          </Button>
         </>
       ) : null}
       {panel === "guide" && step === 0 ? (
         <>
-          <p className="sheet-lead">Где будем подключаться?</p>
-          <div className="choice-list">
+          <RadioGroup
+            className="choice-list"
+            aria-label="Устройство"
+            value={platform}
+            onValueChange={(value) => {
+              setPlatform(value);
+              hapticSelection();
+            }}
+          >
             {platforms.map((name, index) => (
-              <button
-                key={name}
-                className={`choice-row ${platform === name ? "selected" : ""}`}
-                aria-pressed={platform === name}
-                onClick={() => {
-                  setPlatform(name);
-                  hapticSelection();
-                }}
-              >
+              <ChoiceCard key={name} value={name}>
                 <span className="row-icon">
                   <Glyph name={index < 2 ? "phone" : "desktop"} />
                 </span>
                 <span className="row-copy">
                   <strong>{name}</strong>
                 </span>
-                <span className="selection-dot">
-                  {platform === name ? <Glyph name="check" /> : null}
-                </span>
-              </button>
+              </ChoiceCard>
             ))}
-          </div>
-          <button className="primary-button" onClick={() => go(1)}>
+          </RadioGroup>
+          <Button className="primary-button" onClick={() => go(1)}>
             Продолжить
             <Glyph name="arrow" />
-          </button>
+          </Button>
         </>
       ) : null}
       {panel === "guide" && step === 1 ? (
         <>
-          <span className="guide-number">01</span>
           <h3 className="guide-title">Приложение для {platform}</h3>
           <p className="guide-copy">
             На странице подключения выберите {platform} и установите одно из
             предложенных приложений. Ссылки для вашей подписки собраны там.
           </p>
           {s?.url ? (
-            <button
+            <Button
               className="secondary-button"
+              variant="outline"
               onClick={() => openExternalLink(s.url)}
             >
               Открыть инструкцию
               <Glyph name="external" />
-            </button>
+            </Button>
           ) : (
             <p className="inline-notice">
               Сначала подключите подписку — в ней появится ссылка на установку.
             </p>
           )}
-          <button className="primary-button" onClick={() => go(2)}>
+          <Button className="primary-button" onClick={() => go(2)}>
             Приложение установлено
             <Glyph name="arrow" />
-          </button>
+          </Button>
         </>
       ) : null}
       {panel === "guide" && step === 2 ? (
         <>
-          <span className="guide-number">02</span>
           <h3 className="guide-title">Осталось добавить ключ</h3>
           <ol className="instruction-list">
             <li>Скопируйте ключ подписки.</li>
@@ -150,17 +148,17 @@ export function InfoDrawer({
             <li>Выберите сервер и включите подключение.</li>
           </ol>
           {s?.url ? (
-            <button
+            <Button
               className="primary-button"
               onClick={() => void copyKey(s.url)}
             >
               Скопировать ключ
               <Glyph name="copy" />
-            </button>
+            </Button>
           ) : null}
-          <button className="text-button" onClick={onClose}>
+          <Button className="text-button" onClick={onClose} variant="ghost">
             Готово, спасибо
-          </button>
+          </Button>
         </>
       ) : null}
       {panel === "help" && step === 0 ? (
@@ -195,10 +193,10 @@ export function InfoDrawer({
                 ? "Выберите свой тариф и нужный срок. После подтверждения оплаты время добавится к действующей подписке. Если срок уже истёк, новый период начнётся с момента активации. Смена тарифа заменяет текущую подписку."
                 : "Ключ находится в разделе «Подключение». Нажмите «Скопировать ключ» и импортируйте его в своё VPN-приложение. Он подходит для всех устройств в пределах лимита тарифа."}
           </p>
-          <button className="primary-button" onClick={() => go(0)}>
+          <Button className="primary-button" onClick={() => go(0)}>
             К другим вопросам
             <Glyph name="back" />
-          </button>
+          </Button>
         </>
       ) : null}
     </FamilyDrawer>

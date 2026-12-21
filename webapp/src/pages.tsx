@@ -1,4 +1,10 @@
+import { useState } from "react";
 import { openExternalLink } from "./telegram";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { useGlassSurface } from "@/lib/use-glass-surface";
+import { ChoiceCard } from "./ChoiceCard";
 import {
   BrandMark,
   copyKey,
@@ -27,13 +33,13 @@ function PageHeading({
   title,
   description,
 }: {
-  kicker: string;
+  kicker?: string;
   title: string;
   description?: string;
 }) {
   return (
     <div className="page-heading">
-      <p className="kicker">{kicker}</p>
+      {kicker ? <p className="kicker">{kicker}</p> : null}
       <h1>{title}</h1>
       {description ? <p className="page-description">{description}</p> : null}
     </div>
@@ -75,16 +81,17 @@ function MembershipCard({
 }) {
   const days = daysLeft(subscription.expire_at);
   const unlimited = subscription.plan_duration_days === 0;
+  const glassSurface = useGlassSurface<HTMLButtonElement>(undefined, 1.15);
   return (
     <button
       className="membership-card"
+      ref={glassSurface}
+      data-meniscus-optical=""
       onClick={onDetails}
       aria-label="Подробности подписки"
     >
       <div className="membership-top">
-        <span className="card-brand">
-          <BrandMark /> remna
-        </span>
+        <span className="card-label">Текущий тариф</span>
         <span
           className={`status ${subscription.status === "ACTIVE" ? "active" : ""}`}
         >
@@ -94,7 +101,6 @@ function MembershipCard({
       </div>
       <div className="membership-main">
         <div>
-          <span className="card-label">Ваш тариф</span>
           <h2>{subscription.plan_name}</h2>
         </div>
         <div className="card-monogram" aria-hidden="true">
@@ -142,86 +148,99 @@ export function Overview({
         kicker={`Рады видеть, ${data.user.name.split(/\s+/)[0]}`}
         title="Моя подписка"
       />
-      {s ? (
-        <MembershipCard subscription={s} onDetails={() => onPanel("details")} />
-      ) : (
-        <div className="no-subscription">
-          <BrandMark />
-          <h2>Начнём с подключения</h2>
-          <p>Выберите тариф, получите ключ и добавьте его в приложение.</p>
+      <div className="overview-grid">
+        <div>
+          {s ? (
+            <MembershipCard
+              subscription={s}
+              onDetails={() => onPanel("details")}
+            />
+          ) : (
+            <Card className="no-subscription">
+              <BrandMark />
+              <h2>Начнём с подключения</h2>
+              <p>Выберите тариф, получите ключ и добавьте его в приложение.</p>
+            </Card>
+          )}
+          <div className="main-actions">
+            <Button className="primary-button" onClick={onPlan}>
+              {s ? "Продлить подписку" : "Выбрать тариф"}
+              <Glyph name="arrow" />
+            </Button>
+            <Button
+              className="round-button copy-action"
+              variant="outline"
+              size="icon"
+              disabled={!s?.url}
+              onClick={() => s && void copyKey(s.url)}
+              aria-label="Скопировать ключ"
+            >
+              <Glyph name="copy" />
+            </Button>
+          </div>
         </div>
-      )}
-      <div className="main-actions">
-        <button className="primary-button" onClick={onPlan}>
-          {s ? "Продлить подписку" : "Выбрать тариф"}
-          <Glyph name="arrow" />
-        </button>
-        <button
-          className="round-button copy-action"
-          disabled={!s?.url}
-          onClick={() => s && void copyKey(s.url)}
-          aria-label="Скопировать ключ"
-        >
-          <Glyph name="copy" />
-        </button>
-      </div>
-      {s ? (
-        <section className="usage-section" aria-label="Использование подписки">
-          <div className="section-title">
-            <h2>В вашем тарифе</h2>
-            <span>{s.is_trial ? "Пробный период" : s.plan_name}</span>
-          </div>
-          <div className="usage-columns">
-            <div>
-              <span className="metric-label">Трафик</span>
-              <strong>
-                {s.used_traffic_bytes === null
-                  ? "—"
-                  : trafficLabel(s.used_traffic_bytes)}
-                <small>
-                  {" "}
-                  / {s.traffic_limit ? `${s.traffic_limit} ГБ` : "∞"}
-                </small>
-              </strong>
-              <div
-                className="traffic-track"
-                role="meter"
-                aria-label="Использование трафика"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(ratio * 100)}
-              >
-                <span style={{ transform: `scaleX(${ratio})` }} />
+        <div className="overview-side">
+          {s ? (
+            <Card
+              className="usage-section"
+              role="region"
+              aria-label="Использование подписки"
+            >
+              <div className="section-title">
+                <h2>В вашем тарифе</h2>
+                <span>{s.is_trial ? "Пробный период" : s.plan_name}</span>
               </div>
-            </div>
-            <div>
-              <span className="metric-label">Устройства</span>
-              <strong>
-                {s.device_limit || "∞"}
-                <small> одновременно</small>
-              </strong>
-              <p>Один ключ на все</p>
-            </div>
-          </div>
-        </section>
-      ) : null}
-      <section className="menu-group">
-        <Row
-          icon="connect"
-          title="Подключить устройство"
-          subtitle="Ваш ключ и инструкция"
-          onClick={onConnect}
-        />
-        <Row
-          icon="help"
-          title="Нужна помощь?"
-          subtitle="Ответы на частые вопросы"
-          onClick={() => onPanel("help")}
-        />
-      </section>
-      <div className="quiet-footer">
-        <span className="tiny-mark" />
-        <span>Всё для вашего подключения</span>
+              <div className="usage-columns">
+                <div>
+                  <span className="metric-label">Трафик</span>
+                  <strong>
+                    {s.used_traffic_bytes === null
+                      ? "—"
+                      : trafficLabel(s.used_traffic_bytes)}
+                    <small>
+                      {" "}
+                      {s.traffic_limit
+                        ? `из ${s.traffic_limit} ГБ`
+                        : "без лимита"}
+                    </small>
+                  </strong>
+                  <div
+                    className="traffic-track"
+                    role="meter"
+                    aria-label="Использование трафика"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(ratio * 100)}
+                  >
+                    <span style={{ transform: `scaleX(${ratio})` }} />
+                  </div>
+                </div>
+                <div>
+                  <span className="metric-label">Устройства</span>
+                  <strong>
+                    {s.device_limit || "∞"}
+                    <small> одновременно</small>
+                  </strong>
+                  <p>Один ключ на все</p>
+                </div>
+              </div>
+            </Card>
+          ) : null}
+          <section className="menu-group">
+            <Row
+              icon="connect"
+              title="Подключить устройство"
+              subtitle="Ваш ключ и инструкция"
+              onClick={onConnect}
+            />
+            <Row
+              icon="help"
+              title="Нужна помощь?"
+              subtitle="Ответы на частые вопросы"
+              onClick={() => onPanel("help")}
+            />
+          </section>
+        </div>
       </div>
     </>
   );
@@ -233,83 +252,95 @@ export function Plans({
   data: DashboardData;
   onSelect: (plan: PlanOffer) => void;
 }) {
+  const plans = data.offers.plans;
+  const [code, setCode] = useState<string>();
+  const plan =
+    plans.find((item) => item.public_code === code) ??
+    plans.find((item) => item.recommended_purchase_type === "RENEW") ??
+    plans[0];
+  const duration = plan?.durations.find((item) => item.prices.length > 0);
+  const price = duration?.prices[0];
+  const current = plan?.recommended_purchase_type === "RENEW";
+
   return (
     <>
       <PageHeading
-        kicker="Выберите своё"
         title="Тарифы"
-        description="Для одного устройства или сразу для всех ваших близких."
+        description="Выберите объём трафика и количество устройств."
       />
-      <div className="plan-list">
-        {data.offers.plans.map((plan, index) => {
-          const duration = plan.durations.find(
-            (item) => item.prices.length > 0,
-          );
-          const price = duration?.prices[0];
-          const current = plan.recommended_purchase_type === "RENEW";
-          return (
-            <article
-              className={`plan ${current ? "current-plan" : ""}`}
-              key={plan.public_code}
+      {plan ? (
+        <Card className="plan plan-picker">
+          <div>
+            <h2>Тип подписки</h2>
+            <RadioGroup
+              className="choice-list"
+              value={plan.public_code}
+              onValueChange={setCode}
+              aria-label="Тип подписки"
             >
-              <div className="plan-top">
-                <span className="plan-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                {current ? (
-                  <span className="current-label">
-                    <i />
-                    Ваш тариф
+              {plans.map((item) => (
+                <ChoiceCard key={item.public_code} value={item.public_code}>
+                  <span className="row-copy">
+                    <strong>{item.name}</strong>
+                    {item.recommended_purchase_type === "RENEW" ? (
+                      <small>Ваш текущий тариф</small>
+                    ) : null}
                   </span>
-                ) : null}
+                </ChoiceCard>
+              ))}
+            </RadioGroup>
+          </div>
+          <div className="plan-detail">
+            <div className="plan-top">
+              <span className="row-icon">
+                <Glyph name="grid" />
+              </span>
+            </div>
+            <h2>{plan.name}</h2>
+            <p className="plan-description">
+              {plan.description || "Доступ на ваших устройствах"}
+            </p>
+            <div className="plan-features">
+              <span>
+                <Glyph name="connect" />
+                {plan.traffic_limit
+                  ? `${plan.traffic_limit} ГБ`
+                  : "Безлимитный трафик"}
+              </span>
+              <span>
+                <Glyph name="phone" />
+                {plan.device_limit
+                  ? `До ${plan.device_limit} устройств`
+                  : "Без лимита устройств"}
+              </span>
+            </div>
+            <div className="plan-bottom">
+              <div>
+                {price && duration ? (
+                  <>
+                    <strong>{money(price)}</strong>
+                    <small>за {durationLabel(duration.days)}</small>
+                  </>
+                ) : (
+                  <small>Пока недоступен</small>
+                )}
               </div>
-              <h2>{plan.name}</h2>
-              <p className="plan-description">
-                {plan.description || "Доступ на ваших устройствах"}
-              </p>
-              <div className="plan-features">
-                <span>
-                  <Glyph name="connect" />
-                  {plan.traffic_limit
-                    ? `${plan.traffic_limit} ГБ`
-                    : "Безлимитный трафик"}
-                </span>
-                <span>
-                  <Glyph name="phone" />
-                  {plan.device_limit
-                    ? `До ${plan.device_limit} устройств`
-                    : "Без лимита устройств"}
-                </span>
-              </div>
-              <div className="plan-bottom">
-                <div>
-                  {price && duration ? (
-                    <>
-                      <strong>{money(price)}</strong>
-                      <small>за {durationLabel(duration.days)}</small>
-                    </>
-                  ) : (
-                    <small>Пока недоступен</small>
-                  )}
-                </div>
-                <button
-                  className="plan-select"
-                  disabled={!price}
-                  aria-label={`${current ? "Продлить" : "Выбрать"} ${plan.name}`}
-                  onClick={() => onSelect(plan)}
-                >
-                  <Glyph name="arrow" />
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      {!data.offers.plans.length ? (
+            </div>
+            <Button
+              className="primary-button"
+              disabled={!price}
+              onClick={() => onSelect(plan)}
+            >
+              {current ? "Продлить подписку" : "Выбрать срок"}
+              <Glyph name="arrow" />
+            </Button>
+          </div>
+        </Card>
+      ) : (
         <p className="empty-inline">
           Пока нет доступных тарифов. Попробуйте обновить данные в профиле.
         </p>
-      ) : null}
+      )}
       {data.offers.gateways.length ? (
         <div className="accepted-payments">
           <div className="payment-logo-stack">
@@ -317,11 +348,7 @@ export function Plans({
               <PaymentLogo key={g.gateway_type} type={g.gateway_type} />
             ))}
           </div>
-          <span>
-            Выберите удобный способ
-            <br />
-            на следующем шаге
-          </span>
+          <span>Доступные способы оплаты</span>
         </div>
       ) : null}
     </>
@@ -340,67 +367,70 @@ export function Connection({
   return (
     <>
       <PageHeading
-        kicker="Всего пара шагов"
         title="Подключение"
         description="Один ключ для телефона, ноутбука и других устройств."
       />
-      <div className="connection-visual" aria-hidden="true">
-        <div className="device-screen">
-          <span className="screen-notch" />
-          <BrandMark />
-          <span className="screen-connected">
-            <i />
-            remna
-          </span>
-        </div>
-        <div className="device-phone">
-          <span />
-          <Glyph name="check" />
-        </div>
-        <div className="visual-caption">Ваши устройства. Вместе.</div>
-      </div>
-      {s?.url ? (
-        <section className="connection-key">
-          <div className="section-title">
-            <h2>Ключ подписки</h2>
-            <span>Личный</span>
+      <div className="connection-layout">
+        <Card className="connection-visual" aria-hidden="true">
+          <div className="device-screen">
+            <span className="screen-notch" />
+            <BrandMark />
+            <span className="screen-connected">
+              <i />
+              remna
+            </span>
           </div>
-          <code tabIndex={0}>{s.url}</code>
-          <button
-            className="primary-button"
-            onClick={() => void copyKey(s.url)}
-          >
-            <Glyph name="copy" />
-            Скопировать ключ
-          </button>
-          <button
-            className="secondary-button"
-            onClick={() => openExternalLink(s.url)}
-          >
-            Открыть страницу подключения
-            <Glyph name="external" />
-          </button>
-        </section>
-      ) : (
-        <div className="empty-inline">
-          <p>Ключ появится после активации подписки.</p>
-          <button className="primary-button" onClick={onPlan}>
-            Выбрать тариф <Glyph name="arrow" />
-          </button>
+          <div className="device-phone">
+            <span />
+            <Glyph name="check" />
+          </div>
+        </Card>
+        <div>
+          {s?.url ? (
+            <Card className="connection-key">
+              <div className="section-title">
+                <h2>Ключ подписки</h2>
+                <span>Личный</span>
+              </div>
+              <code tabIndex={0}>{s.url}</code>
+              <Button
+                className="primary-button"
+                onClick={() => void copyKey(s.url)}
+              >
+                <Glyph name="copy" />
+                Скопировать ключ
+              </Button>
+              <Button
+                className="secondary-button"
+                variant="outline"
+                onClick={() => openExternalLink(s.url)}
+              >
+                Открыть страницу подключения
+                <Glyph name="external" />
+              </Button>
+            </Card>
+          ) : (
+            <div className="empty-inline">
+              <p>Ключ появится после активации подписки.</p>
+              <Button className="primary-button" onClick={onPlan}>
+                Выбрать тариф <Glyph name="arrow" />
+              </Button>
+            </div>
+          )}
+          <section className="menu-group">
+            <Row
+              icon="phone"
+              title="Как настроить приложение"
+              subtitle="Инструкция для вашего устройства"
+              onClick={onGuide}
+            />
+          </section>
+          <p className="privacy-caption">
+            <Glyph name="shield" />
+            Не передавайте ключ незнакомым людям
+          </p>
         </div>
-      )}
-      <section className="menu-group">
-        <Row
-          icon="phone"
-          title="Как настроить приложение"
-          subtitle="Инструкция для вашего устройства"
-          onClick={onGuide}
-        />
-      </section>
-      <p className="privacy-caption">
-        <Glyph name="shield" />
-        Не передавайте ключ незнакомым людям
-      </p>
+      </div>
     </>
   );
 }
@@ -421,50 +451,49 @@ export function Profile({
 }) {
   return (
     <>
-      <PageHeading kicker="Ваш аккаунт" title="Профиль" />
-      <div className="profile-identity">
-        <span className="large-avatar">
-          {data.user.name.slice(0, 1).toUpperCase()}
-        </span>
-        <h2>{data.user.name}</h2>
-        <p>
-          {data.user.username ? `@${data.user.username}` : "Аккаунт Telegram"}
-        </p>
-      </div>
-      <dl className="account-details">
+      <PageHeading title="Профиль" />
+      <div className="profile-layout">
+        <Card className="profile-identity">
+          <span className="large-avatar">
+            {data.user.name.slice(0, 1).toUpperCase()}
+          </span>
+          <h2>{data.user.name}</h2>
+          <p>
+            {data.user.username ? `@${data.user.username}` : "Аккаунт Telegram"}
+          </p>
+        </Card>
         <div>
-          <dt>Telegram ID</dt>
-          <dd>{data.user.telegram_id ?? "—"}</dd>
+          <dl className="account-details">
+            <div>
+              <dt>Telegram ID</dt>
+              <dd>{data.user.telegram_id ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Подписка</dt>
+              <dd>{data.subscription?.plan_name ?? "Не подключена"}</dd>
+            </div>
+            {data.user.email ? (
+              <div>
+                <dt>Почта</dt>
+                <dd>{data.user.email}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <section className="menu-group">
+            <Row
+              icon={theme === "light" ? "sun" : "moon"}
+              title="Оформление"
+              trailing={theme === "light" ? "Светлое" : "Тёмное"}
+              onClick={onTheme}
+            />
+            <Row
+              icon="refresh"
+              title={refreshing ? "Обновляем…" : "Обновить данные"}
+              onClick={onRefresh}
+            />
+            <Row icon="help" title="Помощь с подпиской" onClick={onHelp} />
+          </section>
         </div>
-        <div>
-          <dt>Подписка</dt>
-          <dd>{data.subscription?.plan_name ?? "Не подключена"}</dd>
-        </div>
-        {data.user.email ? (
-          <div>
-            <dt>Почта</dt>
-            <dd>{data.user.email}</dd>
-          </div>
-        ) : null}
-      </dl>
-      <section className="menu-group">
-        <Row
-          icon={theme === "light" ? "sun" : "moon"}
-          title="Оформление"
-          trailing={theme === "light" ? "Светлое" : "Тёмное"}
-          onClick={onTheme}
-        />
-        <Row
-          icon="refresh"
-          title={refreshing ? "Обновляем…" : "Обновить данные"}
-          onClick={onRefresh}
-        />
-        <Row icon="help" title="Помощь с подпиской" onClick={onHelp} />
-      </section>
-      <div className="profile-signature">
-        <BrandMark />
-        <strong>remna</strong>
-        <span>Рядом, где бы вы ни были.</span>
       </div>
     </>
   );

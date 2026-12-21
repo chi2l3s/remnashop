@@ -1,16 +1,32 @@
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color-scheme: light;
-  --bg: #f6f5f2;
-  --surface: #fff;
-  --subtle: #efeeea;
-  --text: #242724;
-  --muted: #72746e;
-  --line: #e5e5de;
-  --accent: #ed6b42;
-  --accent-soft: #fff0e9;
-  --green: #48765b;
-  --nav: #ffffffed;
+  --bg: #e9f4f4;
+  --surface: #f4fbfb;
+  --subtle: #dcebed;
+  --text: #112e38;
+  --muted: #48606a;
+  --line: #16445327;
+  --accent: #006471;
+  --accent-ink: #fff;
+  --accent-soft: #d4efeb;
+  --green: #136653;
+  --field-glow: #9cdddb;
+  --field-edge: #bfd6ee;
+  --field-core: #ecf8f6;
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --foreground: var(--text);
+  --background: var(--bg);
+  --border: var(--line);
+  --input: var(--line);
+  --muted-foreground: var(--muted);
+  --meniscus-control: var(--subtle);
+  --meniscus-pigment: var(--accent);
+  --meniscus-glass: 1.18;
+  --glass-clarity: 0.64;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font-synthesis: none;
@@ -19,16 +35,19 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #171817;
-  --surface: #232522;
-  --subtle: #2d302b;
-  --text: #f0f1ec;
-  --muted: #aaada3;
-  --line: #363a33;
-  --accent: #ff986f;
-  --accent-soft: #392b23;
-  --green: #a2caae;
-  --nav: #252722ee;
+  --bg: #0d2028;
+  --surface: #172f39;
+  --subtle: #213e47;
+  --text: #ebf8f8;
+  --muted: #b0ccd2;
+  --line: #b7eef432;
+  --accent: #8fe6dc;
+  --accent-ink: #0b3539;
+  --accent-soft: #234a4d;
+  --green: #9ae9cd;
+  --field-glow: #165458;
+  --field-edge: #142645;
+  --field-core: #173c42;
 }
 * {
   box-sizing: border-box;
@@ -507,76 +526,29 @@ h1 {
       var(--tg-safe-area-inset-bottom, 0px)
     );
   pointer-events: none;
-  background: linear-gradient(0deg, var(--bg), transparent);
-}
-.bottom-nav {
-  pointer-events: auto;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 472px;
-  margin: 0 auto;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 25px;
-  background: var(--nav);
-  box-shadow:
-    0 8px 28px #24272412,
-    0 1px 3px #24272408;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-.nav-item {
-  text-decoration: none;
-  color: var(--muted);
   display: flex;
-  min-width: 0;
-  min-height: 57px;
-  gap: 5px;
-  flex-direction: column;
   justify-content: center;
-  align-items: center;
-  font-size: 9px;
-  font-weight: 500;
-  padding: 5px 0;
-  border-radius: 19px;
 }
-.nav-item svg {
-  width: 21px;
-  height: 21px;
+.nav-dock .meniscus-tab-dock {
+  pointer-events: auto;
+  box-shadow: var(--meniscus-glass-shadow);
+  --meniscus-glass-shadow: 0 9px 36px #0c303e2b;
 }
-.nav-item.selected {
-  color: var(--text);
+.nav-dock .meniscus-tabs-trigger {
+  color: var(--muted);
+  min-width: 0;
+  min-height: 60px;
+  padding-inline: 2px;
+  font-size: clamp(9px, 2.8vw, 11px);
 }
-.nav-indicator {
-  position: absolute;
-  z-index: -1;
-  top: 6px;
-  left: 6px;
-  width: calc((100% - 12px) / 4);
-  bottom: 6px;
-  border-radius: 19px;
-  background: var(--subtle);
-  transition: transform 240ms var(--ease-drawer);
-}
-.plan-list {
-  display: grid;
-  gap: 15px;
+.nav-dock .meniscus-tabs-trigger[data-state="active"] {
+  color: var(--accent);
 }
 .plan {
   padding: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
-}
-.plan.current-plan {
-  background: #eef0e7;
-  border-color: #d9ddce;
-}
-:root[data-theme="dark"] .current-plan {
-  background: #272e23;
-  border-color: #424d38;
 }
 .plan-top {
   display: flex;
@@ -1541,5 +1513,357 @@ dd {
   :root[data-theme="dark"] {
     --muted: #ddd;
     --line: #858c7b;
+  }
+}
+
+.signal-field {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 82% 45%, var(--field-glow), transparent 55%),
+    linear-gradient(
+      143deg,
+      var(--field-core) 25%,
+      var(--bg) 67%,
+      var(--field-edge)
+    );
+}
+
+.app-shell,
+.error-screen {
+  position: relative;
+}
+
+.app-shell {
+  max-width: 760px;
+}
+
+.page-heading h1 {
+  font-size: clamp(32px, 6vw, 52px);
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+}
+
+.app-header {
+  margin-bottom: clamp(30px, 6vw, 64px);
+}
+
+.brand > svg {
+  width: 34px;
+  height: 34px;
+}
+
+.avatar-button.meniscus-button {
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+}
+
+.membership-card[data-meniscus-optical] {
+  --glass-clarity: 0.42;
+  --meniscus-panel-blur: 1.5px;
+  background: linear-gradient(143deg, rgb(9 51 66 / 87%), rgb(2 89 101 / 69%));
+  color: #f0ffff;
+  border-color: #ddffff72;
+  border-radius: 30px;
+  box-shadow:
+    inset 0 1px 2px #e6ffffa0,
+    inset 0 -1px 2px #0e3c56aa,
+    0 18px 36px #144d562a;
+  --logo-cutout: #174e59;
+}
+
+.membership-card:hover {
+  border-color: #c9fcfc;
+}
+
+.membership-card .card-label,
+.membership-bottom small,
+.membership-bottom strong span {
+  color: #dcf8f7;
+}
+
+.card-monogram {
+  color: #b6f1e7;
+  opacity: 0.73;
+}
+
+.membership-main h2 {
+  font-size: clamp(32px, 6vw, 49px);
+  line-height: 1.04;
+}
+
+.primary-button.meniscus-button {
+  border-radius: 999px;
+  min-height: 54px;
+  height: auto;
+  color: var(--accent-ink);
+  font-size: 14px;
+}
+
+.primary-button.meniscus-button:hover {
+  background-color: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.secondary-button.meniscus-button {
+  border-radius: 999px;
+  height: auto;
+  white-space: normal;
+}
+
+.copy-action.meniscus-button {
+  height: 54px;
+  width: 54px;
+  border-radius: 50%;
+}
+
+.main-actions {
+  grid-template-columns: minmax(0, 1fr) 54px;
+}
+
+.usage-section[data-slot="card"],
+.connection-key[data-slot="card"],
+.profile-identity[data-slot="card"] {
+  gap: 0;
+  padding: 22px;
+  border-radius: 26px;
+}
+
+.usage-section .usage-columns strong small {
+  white-space: normal;
+}
+
+.usage-columns strong {
+  white-space: normal;
+}
+
+.menu-group {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding-inline: 14px;
+  background: color-mix(in srgb, var(--surface) 73%, transparent);
+}
+
+.menu-group .menu-row:last-child {
+  border-bottom: 0;
+}
+
+.menu-row .row-icon {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plan[data-slot="card"] {
+  border: 1px solid var(--line);
+  background: var(--meniscus-pane);
+  --meniscus-panel-blur: 2px;
+  gap: 0;
+}
+
+.plan-picker[data-slot="card"] {
+  display: grid;
+  gap: 18px;
+}
+
+.plan-picker .choice-list {
+  margin: 14px 0 0;
+}
+
+.plan-detail {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 56%, transparent);
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.plan-detail .row-icon {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plan-detail .primary-button {
+  margin-top: 16px;
+}
+
+.plan-bottom {
+  margin-top: auto;
+}
+
+.plan-features {
+  margin-bottom: 20px;
+}
+
+.connection-visual[data-slot="card"] {
+  --meniscus-panel-blur: 1.5px;
+  background: color-mix(in srgb, var(--accent-soft) 65%, transparent);
+  margin-bottom: 18px;
+}
+
+.device-screen {
+  top: 45px;
+  background: #193a49;
+  border-color: #2b5665;
+  color: #b1f4ec;
+  --logo-cutout: #193a49;
+}
+
+.device-screen::after {
+  background: #739da8;
+}
+
+.device-phone {
+  top: 69px;
+  background: #81d8cf;
+  border-color: #234a56;
+  color: #13444a;
+}
+
+.device-phone > span {
+  background: #234a56;
+}
+
+.device-phone > svg {
+  background: #d7fbf1;
+}
+
+.large-avatar {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.account-details {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+
+.drawer-backdrop {
+  background: #091c2760;
+}
+
+.family-drawer[data-meniscus-optical] {
+  --glass-clarity: 0.85;
+  --meniscus-panel-blur: 6px;
+  background: var(--meniscus-pane);
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow:
+    var(--meniscus-rim),
+    0 18px 60px #06182655;
+}
+
+.drawer-symbol {
+  color: var(--accent);
+}
+
+.drawer-page > .choice-list {
+  margin-top: 5px;
+}
+
+.choice-row {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+}
+
+.choice-row:has([data-state="checked"]) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 84%, transparent);
+}
+
+.choice-row:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.choice-row [role="radio"] {
+  margin-inline-start: 2px;
+}
+
+:is(.choice-row, .primary-button) svg {
+  flex-shrink: 0;
+}
+
+.meniscus-island-viewport[data-slot="toast-viewport"] {
+  margin-top: calc(
+    var(--tg-safe-area-inset-top, 0px) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+}
+
+@media (max-width: 699px) {
+  .connection-visual[data-slot="card"] {
+    height: 190px;
+  }
+
+  .device-screen {
+    top: 26px;
+  }
+
+  .device-phone {
+    top: 48px;
+  }
+
+  .profile-identity {
+    margin-bottom: 12px;
+  }
+}
+
+@media (min-width: 700px) {
+  .app-shell {
+    max-width: 1100px;
+    padding-inline: 38px;
+  }
+
+  .overview-grid,
+  .connection-layout,
+  .profile-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+
+  .overview-side .usage-section {
+    margin-top: 0;
+  }
+
+  .membership-card {
+    min-height: 290px;
+    padding: 28px;
+  }
+
+  .membership-main {
+    min-height: 141px;
+  }
+
+  .plan-picker[data-slot="card"] {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  }
+
+  .connection-visual[data-slot="card"] {
+    height: 282px;
+  }
+
+  .connection-visual .device-screen {
+    top: 67px;
+  }
+
+  .connection-visual .device-phone {
+    top: 91px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(.membership-card, .family-drawer)[data-meniscus-optical],
+  .plan[data-slot="card"],
+  .connection-visual[data-slot="card"] {
+    background: var(--surface);
+    color: var(--text);
+    backdrop-filter: none;
+  }
+
+  .membership-card :is(.card-label, small, strong span) {
+    color: var(--muted);
   }
 }
