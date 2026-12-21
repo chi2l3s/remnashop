@@ -8,7 +8,8 @@ import {
 } from "react";
 import { Toaster, toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { GlassNav } from "@zakisheriff/liquid-glass";
+import { QualityContext, useRenderQuality } from "./renderQuality";
+import { GlassMenu, GlassNav } from "@zakisheriff/liquid-glass";
 import "@zakisheriff/liquid-glass/styles.css";
 
 import Aurora from "./components/Aurora";
@@ -17,7 +18,7 @@ import { loadDashboard } from "./api";
 import { Overview, Plans, Connection, Profile, type Panel } from "./pages";
 import { demoDashboard } from "./demo";
 import { getTelegramWebApp, hapticSelection, applyTheme } from "./telegram";
-import { BrandMark, friendlyError, Glyph } from "./ui";
+import { copyKey, BrandMark, friendlyError, Glyph } from "./ui";
 import type { DashboardData, PlanOffer } from "./types";
 
 const Tools = lazy(() => import("./Tools"));
@@ -57,6 +58,8 @@ function currentTab(): Tab {
   return tabs.some((tab) => tab.id === hash) ? (hash as Tab) : "subscription";
 }
 export function App() {
+  const quality = useRenderQuality();
+  const lite = quality === "lite";
   const [view, setView] = useState<View>({ phase: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [{ tab, direction }, setNavigation] = useState(() => ({
@@ -198,18 +201,20 @@ export function App() {
     };
   }, [checkoutOpen, panelOpen, tab, initData]);
   return (
-    <>
+    <QualityContext.Provider value={quality}>
       <div className="polar-light" aria-hidden="true">
         <Aurora
           colorStops={["#186fff", "#64e0ff", "#197cff"]}
           height={0.57}
           scale={2.6}
           blend={0.33}
-          layers={2}
+          layers={quality === "full" ? 2 : 1}
           amplitude={2.25}
           speed={2.1}
           opacity={theme === "dark" ? 0.56 : 0.66}
-          dpr={1}
+          dpr={lite ? 0.48 : quality === "balanced" ? 0.7 : 1}
+          fps={lite ? 18 : quality === "balanced" ? 30 : 60}
+          paused={lite && (panelOpen || checkoutOpen)}
           intro={false}
           mouseInteraction={false}
         />
@@ -260,6 +265,58 @@ export function App() {
                 >
                   {view.data.user.name.slice(0, 1).toUpperCase()}
                 </Button>
+                <GlassMenu
+                  aria-label="Быстрые действия"
+                  icon={
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      {[5, 12, 19].map((x) => (
+                        <circle key={x} cx={x} cy={12} r={1.9} />
+                      ))}
+                    </svg>
+                  }
+                  width={238}
+                  align="end"
+                  items={[
+                    ...(view.data.subscription?.url
+                      ? [
+                          {
+                            label: "Скопировать ключ",
+                            icon: <Glyph name="copy" />,
+                            onSelect: () =>
+                              void copyKey(view.data.subscription!.url),
+                          },
+                        ]
+                      : []),
+                    ...(view.data.subscription
+                      ? [
+                          {
+                            label: "Мои устройства",
+                            icon: <Glyph name="phone" />,
+                            onSelect: () => openPanel("devices"),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "Промокод",
+                      icon: <Glyph name="receipt" />,
+                      onSelect: () => openPanel("promo"),
+                    },
+                    {
+                      label: theme === "dark" ? "Светлая тема" : "Тёмная тема",
+                      icon: <Glyph name={theme === "dark" ? "sun" : "moon"} />,
+                      onSelect: changeTheme,
+                    },
+                    {
+                      label: "Помощь",
+                      icon: <Glyph name="help" />,
+                      onSelect: () => openPanel("help"),
+                    },
+                  ]}
+                />
               </div>
             </header>
             <main
@@ -320,7 +377,7 @@ export function App() {
                 aria-label="Основная навигация"
                 activeIndex={index}
                 items={navItems}
-                intensity={6}
+                intensity={lite ? 1 : quality === "balanced" ? 3 : 6}
                 onChange={(i) => navigate(tabs[i].id)}
               />
             </div>
@@ -362,6 +419,6 @@ export function App() {
         </>
       ) : null}
       <Toaster theme={theme} position="top-center" visibleToasts={3} />
-    </>
+    </QualityContext.Provider>
   );
 }

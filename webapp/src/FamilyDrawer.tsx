@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -6,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { QualityContext } from "./renderQuality";
 import { Drawer } from "@base-ui/react/drawer";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +42,7 @@ function DrawerPage({
 }) {
   const present = useIsPresent();
   const reduce = useReducedMotion();
+  const lite = useContext(QualityContext) === "lite";
   return (
     <motion.div
       ref={ref}
@@ -48,17 +51,25 @@ function DrawerPage({
       aria-hidden={!present || undefined}
       initial={{
         opacity: 0,
-        transform: reduce ? "none" : `translateX(${direction * 28}px)`,
+        x: reduce ? 0 : direction * (lite ? 12 : 28),
       }}
-      animate={{ opacity: 1, transform: reduce ? "none" : "translateX(0px)" }}
+      animate={{ opacity: 1, x: 0 }}
       variants={{
         leave: (d: number) => ({
           opacity: 0,
-          transform: reduce ? "none" : `translateX(${d * -20}px)`,
+          x: reduce ? 0 : d * (lite ? -8 : -20),
         }),
       }}
       exit="leave"
-      transition={{ duration: reduce ? 0.12 : 0.2, ease: [0.23, 1, 0.32, 1] }}
+      transition={{
+        opacity: { duration: reduce ? 0.08 : 0.14 },
+        x: {
+          type: "spring",
+          stiffness: lite ? 580 : 460,
+          damping: 36,
+          mass: 0.82,
+        },
+      }}
     >
       {children}
     </motion.div>
@@ -73,6 +84,7 @@ function DrawerPages({
   children,
 }: Pick<Props, "pageKey" | "direction" | "children">) {
   const reduce = useReducedMotion();
+  const lite = useContext(QualityContext) === "lite";
   const content = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number>();
   useLayoutEffect(() => {
@@ -89,7 +101,16 @@ function DrawerPages({
     <motion.div
       className="drawer-measure"
       animate={{ height: height ?? "auto" }}
-      transition={{ duration: reduce ? 0 : 0.24, ease: [0.32, 0.72, 0, 1] }}
+      transition={
+        reduce
+          ? { duration: 0 }
+          : {
+              type: "spring",
+              stiffness: lite ? 620 : 450,
+              damping: 42,
+              mass: 0.92,
+            }
+      }
     >
       <AnimatePresence initial={false} mode="popLayout" custom={direction}>
         <DrawerPage key={pageKey} ref={content} direction={direction}>
@@ -139,10 +160,7 @@ export function FamilyDrawer({
       <Drawer.Portal>
         <Drawer.Backdrop className="drawer-backdrop" />
         <Drawer.Viewport className="drawer-viewport">
-          <Drawer.Popup
-            className="family-drawer"
-            initialFocus={heading}
-          >
+          <Drawer.Popup className="family-drawer" initialFocus={heading}>
             <div className="drawer-grip" aria-hidden="true">
               <span />
             </div>
@@ -168,11 +186,7 @@ export function FamilyDrawer({
                 <Drawer.Description>{description}</Drawer.Description>
               </div>
               <Drawer.Close
-                render={
-                  <Button
-                    className="round-button"
-                  />
-                }
+                render={<Button className="round-button" />}
                 aria-label="Закрыть"
                 disabled={busy}
               >

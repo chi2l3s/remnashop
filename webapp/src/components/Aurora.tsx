@@ -20,6 +20,7 @@ export interface AuroraProps {
   opacity?: number;
   lightMode?: boolean;
   paused?: boolean;
+  fps?: number;
   dpr?: number;
   className?: string;
   style?: CSSProperties;
@@ -42,6 +43,7 @@ type Settings = {
   opacity: number;
   lightMode: boolean;
   paused: boolean;
+  fps?: number;
   dpr?: number;
 };
 
@@ -278,6 +280,7 @@ const Aurora = ({
   opacity = 1,
   lightMode = false,
   paused = false,
+  fps = 60,
   dpr,
   className = '',
   style
@@ -303,6 +306,7 @@ const Aurora = ({
     opacity: clamp(opacity, 0, 1),
     lightMode,
     paused,
+    fps,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -404,7 +408,11 @@ const Aurora = ({
       raf = 0;
       if (!visible || document.hidden) return;
       const s = settingsRef.current;
-      const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
+      if (last && !reduce && !s.paused && now-last < 1000/(s.fps || 60)-1) {
+        raf=requestAnimationFrame(frame);
+        return;
+      }
+      const dt = last ? clamp((now - last) / 1000, 0.0005, 0.12) : 1 / 60;
       last = now;
       if (s.paused || reduce) {
         state.reveal = 1;
@@ -437,7 +445,7 @@ const Aurora = ({
       const s = settingsRef.current;
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
-      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2, Math.sqrt(1400000 / (width * height)));
       view.width = width;
       view.height = height;
       canvas.width = Math.max(1, Math.round(width * ratio));
@@ -447,6 +455,7 @@ const Aurora = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!settingsRef.current.mouseInteraction) return;
       const rect = container.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;

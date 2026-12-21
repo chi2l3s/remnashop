@@ -1,5 +1,6 @@
 "use client";
 
+import { QualityContext } from "../renderQuality";
 import { cn } from "cn";
 import type * as React from "react";
 import {
@@ -205,6 +206,7 @@ export function LiquidGlassRadio({
   const size = propSize ?? group?.size ?? 22;
 
   const labelId = useId();
+  const quality = useContext(QualityContext);
   const wellRef = useRef<HTMLSpanElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackRef = useRef<HTMLSpanElement | null>(null);
@@ -243,6 +245,8 @@ export function LiquidGlassRadio({
 
   useEffect(() => {
     const cfg = cfgRef.current;
+    const canvas = canvasRef.current;
+    if (canvas) canvas.hidden = true;
     if (!springRef.current) {
       springRef.current = createSpring(cfg.selected ? 1 : 0);
     }
@@ -515,11 +519,12 @@ export function LiquidGlassRadio({
     window.addEventListener("scroll", markDirty, true);
     window.addEventListener("resize", markDirty);
 
-    if (isGlassGpuSupported()) {
+    if (quality === "full" && isGlassGpuSupported()) {
       void ensureGlassRuntime().then((rt) => {
         if (cancelled || !rt || !canvasRef.current) return;
         const created = rt.createSurface(canvasRef.current);
         if (!created) return;
+        canvasRef.current.hidden=false;
         surface = created;
         surfaceReady = true;
         backdropDirty = true;
@@ -541,8 +546,9 @@ export function LiquidGlassRadio({
       window.removeEventListener("resize", markDirty);
       surface?.destroy();
       surface = null;
+      if (canvas) canvas.hidden = true;
     };
-  }, []);
+  }, [quality]);
 
   const content = label ?? children;
 

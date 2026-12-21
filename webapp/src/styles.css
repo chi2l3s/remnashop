@@ -445,7 +445,9 @@ h1 {
   gap: 13px;
   text-align: left;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
   padding: 17px 0;
   min-height: 62px;
 }
@@ -1361,14 +1363,10 @@ dd {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .menu-row:hover,
-  .nav-item:hover,
   .round-button:hover {
     background-color: var(--subtle);
   }
-  .primary-button:hover {
-    background-color: color-mix(in srgb, var(--accent) 90%, #fff);
-  }
+
   .choice-row:hover {
     border-color: var(--accent);
   }
@@ -1855,8 +1853,7 @@ dd {
 
 @media (prefers-reduced-motion: no-preference) {
   .family-drawer[data-open] {
-    animation: present-sheet var(--ios27-duration-sheet-present)
-      var(--ease-drawer);
+    animation: present-sheet 490ms var(--spring-sheet);
   }
   .drawer-backdrop[data-open] {
     animation: shade-in 240ms ease-out;
@@ -2033,7 +2030,7 @@ button:is(.avatar-button, .round-button, .copy-action) {
   }
   .enter-next,
   .enter-prev {
-    animation: tab-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: tab-in 390ms var(--spring-shift);
   }
   @keyframes tab-in {
     from {
@@ -2091,4 +2088,275 @@ button.lg-button.avatar-button {
 
 button.lg-button--filled svg {
   color: #fff !important;
+}
+
+:root {
+  --spring-shift: cubic-bezier(0.2, 0.88, 0.25, 1.08);
+  --spring-sheet: cubic-bezier(0.22, 0.85, 0.25, 1);
+  --spring-press: cubic-bezier(0.18, 0.85, 0.24, 1.22);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring-shift: linear(
+      0,
+      0.066 4%,
+      0.22 9%,
+      0.53 17%,
+      0.774 25%,
+      0.92 33%,
+      0.996 42%,
+      1.026 52%,
+      1.022 62%,
+      1.007 78%,
+      1
+    );
+    --spring-sheet: linear(
+      0,
+      0.042 3%,
+      0.161 7%,
+      0.415 14%,
+      0.67 23%,
+      0.832 32%,
+      0.938 43%,
+      0.987 54%,
+      1.006 66%,
+      1.005 78%,
+      1
+    );
+    --spring-press: linear(
+      0,
+      0.22 6%,
+      0.58 13%,
+      0.88 21%,
+      1.035 30%,
+      1.075 39%,
+      1.04 54%,
+      0.996 76%,
+      1
+    );
+  }
+}
+.app-header {
+  position: relative;
+  z-index: 12;
+}
+.header-right .lg-menu-anchor {
+  --lg-fg: var(--text);
+  --lg-fill: var(--surface);
+}
+.header-right .lg-menu-anchor .lg-button {
+  padding: 0;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.header-right .lg-menu.lg-glass {
+  --lg-glass-fill: color-mix(in srgb, var(--surface) 97%, transparent);
+}
+.header-right .lg-menu__item {
+  border-radius: 16px;
+}
+.header-right .lg-menu__item:focus-visible {
+  outline-offset: -3px;
+}
+.menu-row::before {
+  content: "";
+  position: absolute;
+  inset: 4px -7px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+.menu-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.menu-row:active::before,
+.menu-row:focus-visible::before {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .menu-row:hover::before {
+    opacity: 1;
+  }
+  .choice-row:not(:disabled):hover {
+    background-color: var(--accent-soft);
+  }
+  button.primary-button.lg-button:hover:not(:disabled) {
+    background-color: #006fe7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-row::before {
+    transition:
+      opacity 150ms ease,
+      scale 270ms var(--spring-press);
+    scale: 0.975;
+  }
+  .menu-row:is(:hover, :active, :focus-visible)::before {
+    scale: 1;
+  }
+  :is(
+    .menu-row,
+    .choice-row,
+    .membership-card,
+    .brand,
+    .lg-menu__item,
+    .row-icon,
+    .card-arrow
+  ) {
+    transition:
+      transform 330ms var(--spring-press),
+      background-color 170ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+  :is(
+      .menu-row,
+      .choice-row,
+      .membership-card,
+      .brand,
+      .lg-menu__item
+    ):active:not(:disabled) {
+    transition-duration: 80ms;
+    transform: scale(0.976);
+  }
+  .menu-row:active .row-icon,
+  .membership-card:active .card-arrow {
+    transform: scale(0.92);
+  }
+  .menu-row > svg {
+    transition: translate 280ms var(--spring-press);
+  }
+  .menu-row:is(:active, :focus-visible) > svg {
+    translate: 3px;
+  }
+  .plan-detail,
+  .payment-result,
+  .result-icon,
+  .inline-error,
+  .tool-body [role="status"] {
+    animation: detail-in 340ms var(--spring-shift);
+  }
+  .choice-row[aria-checked="true"] > span:first-child,
+  .pack-options [aria-pressed="true"] .lg-button__label {
+    animation: pick 320ms var(--spring-press);
+  }
+  .step-indicator > span,
+  .traffic-track span {
+    transition:
+      background-color 180ms ease,
+      transform 460ms var(--spring-shift);
+  }
+  .step-indicator > span.filled {
+    animation: grow 340ms var(--spring-shift);
+    transform-origin: left;
+  }
+  .traffic-track span {
+    animation: grow 540ms var(--spring-shift);
+  }
+  body,
+  .profile-identity,
+  .menu-group,
+  .usage-section,
+  .account-details,
+  .nav-dock,
+  input {
+    transition-property: background-color, color, border-color;
+    transition-duration: 190ms;
+  }
+
+  .tool-body input {
+    transition:
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+  .tool-body input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes detail-in {
+    from {
+      opacity: 0;
+      transform: translateY(7px) scale(0.986);
+    }
+  }
+  @keyframes pick {
+    from {
+      scale: 0.8;
+    }
+  }
+}
+:root[data-render-quality="balanced"]
+  .app-shell
+  :is(.menu-group, [data-slot="card"]:not(.connection-visual)) {
+  backdrop-filter: blur(9px);
+}
+:root[data-render-quality="lite"]
+  :is(
+    .app-shell [data-slot="card"]:not(.connection-visual),
+    .app-shell .menu-group,
+    .nav-dock .lg-track,
+    .lg-glass,
+    .drawer-backdrop,
+    .choice-row *
+  ) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-render-quality="lite"]
+  :is(.app-shell .menu-group, .nav-dock .lg-track) {
+  background: var(--surface);
+}
+:root[data-render-quality="lite"]
+  .polar-light
+  .aurora-container:not([data-fallback]) {
+  animation: none;
+}
+:root[data-render-quality="lite"] .lg-glass {
+  --lg-glass-shadow: 0 0 transparent;
+}
+
+:root[data-render-quality="lite"] .header-right .lg-menu.lg-glass {
+  --lg-glass-fill: var(--surface);
+}
+@media (max-width: 360px) {
+  .header-right {
+    gap: 8px;
+  }
+  .main-actions button.primary-button {
+    padding-inline: 10px;
+    font-size: 15px;
+    gap: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .menu-row:hover > svg {
+    translate: 3px;
+  }
+  .menu-row:hover .row-icon {
+    transform: scale(1.055);
+  }
+  .membership-card:hover .card-arrow {
+    transform: translate(1px, -1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-right .lg-menu-surface,
+  .lg-glass,
+  .choice-row,
+  .menu-row,
+  .lg-menu__item {
+    transition: none;
+  }
 }

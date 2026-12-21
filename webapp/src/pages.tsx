@@ -293,7 +293,7 @@ export function Plans({
               ))}
             </RadioGroup>
           </div>
-          <div className="plan-detail">
+          <div className="plan-detail" key={plan.public_code}>
             <div className="plan-top">
               <span className="row-icon">
                 <Glyph name="grid" />
