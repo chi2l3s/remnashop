@@ -1,2 +1,7 @@
+@import "@ios27_design_system/tokens/css";
+@import "@ios27_design_system/tokens/css/spacing";
+@import "@ios27_design_system/tokens/css/typography";
+@import "@ios27_design_system/tokens/css/materials";
+@import "@ios27_design_system/tokens/css/animations";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));

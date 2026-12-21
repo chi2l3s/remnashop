@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { openExternalLink } from "./telegram";
-import Aurora from "./components/Aurora";
+
 import { Button } from "@/components/ui/button";
 import { LiquidGlassRadioGroup as RadioGroup } from "@/components/liquid-glass-radio";
 import { ChoiceCard } from "./ChoiceCard";
@@ -86,17 +86,6 @@ function MembershipCard({
       onClick={onDetails}
       aria-label="Подробности подписки"
     >
-      <div className="polar-light" aria-hidden="true">
-        <Aurora
-          colorStops={["#007AFF", "#8deaff", "#168aff"]}
-          height={0.48}
-          amplitude={1.4}
-          speed={0.4}
-          dpr={1}
-          intro={false}
-          mouseInteraction={false}
-        />
-      </div>
       <div className="membership-top">
         <span className="card-label">Текущий тариф</span>
         <span

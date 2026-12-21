@@ -8,7 +8,8 @@ import {
 } from "react";
 import { Toaster, toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { Tabs as Navigation } from "radix-ui";
+import { TabBar } from "@ios27_design_system/react";
+import Aurora from "./components/Aurora";
 
 import { loadDashboard } from "./api";
 import { Overview, Plans, Connection, Profile, type Panel } from "./pages";
@@ -175,6 +176,18 @@ export function App() {
   }, [checkoutOpen, panelOpen, tab, initData]);
   return (
     <>
+      <div className="polar-light" aria-hidden="true">
+        <Aurora
+          colorStops={["#007aff", "#53ceff", "#218bff"]}
+          height={0.62}
+          amplitude={1.35}
+          speed={0.45}
+          opacity={theme === "dark" ? 0.29 : 0.4}
+          dpr={1}
+          intro={false}
+          mouseInteraction={false}
+        />
+      </div>
       {view.phase === "loading" ? (
         <main className="app-shell skeleton-shell" aria-busy="true">
           <div className="skeleton skeleton-top" />
@@ -223,66 +236,62 @@ export function App() {
                 </Button>
               </div>
             </header>
-            <Navigation.Root
-              value={tab}
-              onValueChange={(value) => navigate(value as Tab)}
-            >
-              <main className="page-content" id="page-content">
-                <Navigation.Content value="subscription">
-                  <Overview
-                    data={view.data}
-                    onPlan={renew}
-                    onConnect={() => navigate("connect")}
-                    onPanel={openPanel}
-                  />
-                </Navigation.Content>
-                <Navigation.Content value="plans">
-                  <Plans data={view.data} onSelect={openPlan} />
-                </Navigation.Content>
-                <Navigation.Content value="connect">
-                  <Connection
-                    data={view.data}
-                    onGuide={() => openPanel("guide")}
-                    onPlan={() => navigate("plans")}
-                  />
-                </Navigation.Content>
-                <Navigation.Content value="profile">
-                  <Profile
-                    data={view.data}
-                    theme={theme}
-                    onTheme={changeTheme}
-                    refreshing={refreshing}
-                    onRefresh={() => {
-                      if (!refreshing)
-                        void refresh()
-                          .then(() =>
-                            toast.add({
-                              title: "Данные обновлены",
-                              type: "success",
-                            }),
-                          )
-                          .catch((error) =>
-                            toast.add({
-                              title: friendlyError(error),
-                              type: "error",
-                            }),
-                          );
-                    }}
-                    onHelp={() => openPanel("help")}
-                  />
-                </Navigation.Content>
-              </main>
-              <div className="nav-dock">
-                <Navigation.List aria-label="Основная навигация">
-                  {tabs.map((item) => (
-                    <Navigation.Trigger key={item.id} value={item.id}>
-                      <Glyph name={item.icon} />
-                      <span>{item.label}</span>
-                    </Navigation.Trigger>
-                  ))}
-                </Navigation.List>
-              </div>
-            </Navigation.Root>
+            <main className="page-content" id="page-content">
+              {tab === "subscription" && (
+                <Overview
+                  data={view.data}
+                  onPlan={renew}
+                  onConnect={() => navigate("connect")}
+                  onPanel={openPanel}
+                />
+              )}
+              {tab === "plans" && (
+                <Plans data={view.data} onSelect={openPlan} />
+              )}
+              {tab === "connect" && (
+                <Connection
+                  data={view.data}
+                  onGuide={() => openPanel("guide")}
+                  onPlan={() => navigate("plans")}
+                />
+              )}
+              {tab === "profile" && (
+                <Profile
+                  data={view.data}
+                  theme={theme}
+                  onTheme={changeTheme}
+                  refreshing={refreshing}
+                  onRefresh={() => {
+                    if (!refreshing)
+                      void refresh()
+                        .then(() =>
+                          toast.add({
+                            title: "Данные обновлены",
+                            type: "success",
+                          }),
+                        )
+                        .catch((error) =>
+                          toast.add({
+                            title: friendlyError(error),
+                            type: "error",
+                          }),
+                        );
+                  }}
+                  onHelp={() => openPanel("help")}
+                />
+              )}
+            </main>
+            <div className="nav-dock">
+              <TabBar
+                aria-label="Основная навигация"
+                active={tab}
+                onChange={(id) => navigate(id as Tab)}
+                items={tabs.map((item) => ({
+                  ...item,
+                  icon: <Glyph name={item.icon} />,
+                }))}
+              />
+            </div>
           </div>
           <Suspense fallback={null}>
             {selectedPlan ? (
