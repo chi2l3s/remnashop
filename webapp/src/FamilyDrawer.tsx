@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Drawer } from "@base-ui/react/drawer";
 import { Button } from "@/components/ui/button";
-import { useGlassSurface } from "@/lib/use-glass-surface";
 import {
   AnimatePresence,
   motion,
@@ -113,7 +112,6 @@ export function FamilyDrawer({
   busy = false,
 }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const glassSurface = useGlassSurface<HTMLDivElement>();
   useEffect(() => {
     const app = getTelegramWebApp();
     if (!open || !app?.initData || !app.BackButton) return;
@@ -142,9 +140,7 @@ export function FamilyDrawer({
         <Drawer.Backdrop className="drawer-backdrop" />
         <Drawer.Viewport className="drawer-viewport">
           <Drawer.Popup
-            ref={glassSurface}
             className="family-drawer"
-            data-meniscus-optical=""
             initialFocus={heading}
           >
             <div className="drawer-grip" aria-hidden="true">
@@ -154,8 +150,6 @@ export function FamilyDrawer({
               {onBack ? (
                 <Button
                   className="round-button"
-                  variant="outline"
-                  size="icon"
                   aria-label="Назад"
                   onClick={onBack}
                 >
@@ -176,8 +170,6 @@ export function FamilyDrawer({
                 render={
                   <Button
                     className="round-button"
-                    variant="outline"
-                    size="icon"
                   />
                 }
                 aria-label="Закрыть"

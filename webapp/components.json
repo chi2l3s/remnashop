@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/meniscus.css",
+    "css": "src/base.css",
     "baseColor": "neutral",
     "cssVariables": true
   },
@@ -17,6 +17,7 @@
     "hooks": "@/hooks"
   },
   "registries": {
+    "@jd": "https://jyotimoydas.in/r/{name}.json",
     "@react-bits": "https://reactbits.dev/r/{name}.json"
   }
 }

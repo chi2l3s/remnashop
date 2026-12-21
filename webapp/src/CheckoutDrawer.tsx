@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
-import { RadioGroup } from "@/components/ui/radio-group";
+import { LiquidGlassRadioGroup as RadioGroup } from "@/components/liquid-glass-radio";
 import { ChoiceCard } from "./ChoiceCard";
 import { createPayment } from "./api";
 import { FamilyDrawer } from "./FamilyDrawer";
@@ -352,14 +352,13 @@ export function CheckoutDrawer({
                 <Button
                   className="secondary-button"
                   disabled={checking}
-                  variant="outline"
                   onClick={() => void check()}
                 >
                   {checking ? "Обновляем…" : "Обновить подписку"}
                   <Glyph name="refresh" />
                 </Button>
               ) : null}
-              <Button className="text-button" onClick={onClose} variant="ghost">
+              <Button className="text-button" onClick={onClose}>
                 Вернуться в приложение
               </Button>
             </div>

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { openExternalLink } from "./telegram";
-import { Card } from "@/components/ui/card";
+import Aurora from "./components/Aurora";
 import { Button } from "@/components/ui/button";
-import { RadioGroup } from "@/components/ui/radio-group";
-import { useGlassSurface } from "@/lib/use-glass-surface";
+import { LiquidGlassRadioGroup as RadioGroup } from "@/components/liquid-glass-radio";
 import { ChoiceCard } from "./ChoiceCard";
 import {
   BrandMark,
@@ -81,15 +80,23 @@ function MembershipCard({
 }) {
   const days = daysLeft(subscription.expire_at);
   const unlimited = subscription.plan_duration_days === 0;
-  const glassSurface = useGlassSurface<HTMLButtonElement>(undefined, 1.15);
   return (
     <button
       className="membership-card"
-      ref={glassSurface}
-      data-meniscus-optical=""
       onClick={onDetails}
       aria-label="Подробности подписки"
     >
+      <div className="polar-light" aria-hidden="true">
+        <Aurora
+          colorStops={["#007AFF", "#8deaff", "#168aff"]}
+          height={0.48}
+          amplitude={1.4}
+          speed={0.4}
+          dpr={1}
+          intro={false}
+          mouseInteraction={false}
+        />
+      </div>
       <div className="membership-top">
         <span className="card-label">Текущий тариф</span>
         <span
@@ -102,9 +109,6 @@ function MembershipCard({
       <div className="membership-main">
         <div>
           <h2>{subscription.plan_name}</h2>
-        </div>
-        <div className="card-monogram" aria-hidden="true">
-          <BrandMark />
         </div>
       </div>
       <div className="membership-bottom">
@@ -144,10 +148,7 @@ export function Overview({
       : 0;
   return (
     <>
-      <PageHeading
-        kicker={`Рады видеть, ${data.user.name.split(/\s+/)[0]}`}
-        title="Моя подписка"
-      />
+      <h1 className="sr-only">Моя подписка</h1>
       <div className="overview-grid">
         <div>
           {s ? (
@@ -156,11 +157,11 @@ export function Overview({
               onDetails={() => onPanel("details")}
             />
           ) : (
-            <Card className="no-subscription">
+            <div data-slot="card" className="no-subscription">
               <BrandMark />
               <h2>Начнём с подключения</h2>
               <p>Выберите тариф, получите ключ и добавьте его в приложение.</p>
-            </Card>
+            </div>
           )}
           <div className="main-actions">
             <Button className="primary-button" onClick={onPlan}>
@@ -169,8 +170,6 @@ export function Overview({
             </Button>
             <Button
               className="round-button copy-action"
-              variant="outline"
-              size="icon"
               disabled={!s?.url}
               onClick={() => s && void copyKey(s.url)}
               aria-label="Скопировать ключ"
@@ -181,7 +180,8 @@ export function Overview({
         </div>
         <div className="overview-side">
           {s ? (
-            <Card
+            <div
+              data-slot="card"
               className="usage-section"
               role="region"
               aria-label="Использование подписки"
@@ -217,14 +217,11 @@ export function Overview({
                 </div>
                 <div>
                   <span className="metric-label">Устройства</span>
-                  <strong>
-                    {s.device_limit || "∞"}
-                    <small> одновременно</small>
-                  </strong>
-                  <p>Один ключ на все</p>
+                  <strong>{s.device_limit || "∞"}</strong>
+                  <p>Одновременно</p>
                 </div>
               </div>
-            </Card>
+            </div>
           ) : null}
           <section className="menu-group">
             <Row
@@ -269,7 +266,7 @@ export function Plans({
         description="Выберите объём трафика и количество устройств."
       />
       {plan ? (
-        <Card className="plan plan-picker">
+        <div data-slot="card" className="plan plan-picker">
           <div>
             <h2>Тип подписки</h2>
             <RadioGroup
@@ -335,7 +332,7 @@ export function Plans({
               <Glyph name="arrow" />
             </Button>
           </div>
-        </Card>
+        </div>
       ) : (
         <p className="empty-inline">
           Пока нет доступных тарифов. Попробуйте обновить данные в профиле.
@@ -371,7 +368,7 @@ export function Connection({
         description="Один ключ для телефона, ноутбука и других устройств."
       />
       <div className="connection-layout">
-        <Card className="connection-visual" aria-hidden="true">
+        <div data-slot="card" className="connection-visual" aria-hidden="true">
           <div className="device-screen">
             <span className="screen-notch" />
             <BrandMark />
@@ -384,10 +381,10 @@ export function Connection({
             <span />
             <Glyph name="check" />
           </div>
-        </Card>
+        </div>
         <div>
           {s?.url ? (
-            <Card className="connection-key">
+            <div data-slot="card" className="connection-key">
               <div className="section-title">
                 <h2>Ключ подписки</h2>
                 <span>Личный</span>
@@ -402,13 +399,12 @@ export function Connection({
               </Button>
               <Button
                 className="secondary-button"
-                variant="outline"
                 onClick={() => openExternalLink(s.url)}
               >
                 Открыть страницу подключения
                 <Glyph name="external" />
               </Button>
-            </Card>
+            </div>
           ) : (
             <div className="empty-inline">
               <p>Ключ появится после активации подписки.</p>
@@ -453,7 +449,7 @@ export function Profile({
     <>
       <PageHeading title="Профиль" />
       <div className="profile-layout">
-        <Card className="profile-identity">
+        <div data-slot="card" className="profile-identity">
           <span className="large-avatar">
             {data.user.name.slice(0, 1).toUpperCase()}
           </span>
@@ -461,7 +457,7 @@ export function Profile({
           <p>
             {data.user.username ? `@${data.user.username}` : "Аккаунт Telegram"}
           </p>
-        </Card>
+        </div>
         <div>
           <dl className="account-details">
             <div>

@@ -1,4 +1,3 @@
-import Aurora from "./components/Aurora";
 import {
   lazy,
   Suspense,
@@ -9,7 +8,8 @@ import {
 } from "react";
 import { Toaster, toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs as Navigation } from "radix-ui";
+
 import { loadDashboard } from "./api";
 import { Overview, Plans, Connection, Profile, type Panel } from "./pages";
 import { demoDashboard } from "./demo";
@@ -175,18 +175,6 @@ export function App() {
   }, [checkoutOpen, panelOpen, tab, initData]);
   return (
     <>
-      <div className="signal-field" aria-hidden="true">
-        <Aurora
-          colorStops={["#5366ff", "#13e4bd", "#658aff"]}
-          height={0.65}
-          blend={0.6}
-          speed={0.56}
-          opacity={theme === "light" ? 0.44 : 0.32}
-          dpr={1}
-          mouseInteraction={false}
-          intro={false}
-        />
-      </div>
       {view.phase === "loading" ? (
         <main className="app-shell skeleton-shell" aria-busy="true">
           <div className="skeleton skeleton-top" />
@@ -228,8 +216,6 @@ export function App() {
                 {view.demo ? <span className="preview-label">Демо</span> : null}
                 <Button
                   className="avatar-button"
-                  variant="outline"
-                  size="icon"
                   aria-label="Открыть профиль"
                   onClick={() => navigate("profile")}
                 >
@@ -237,27 +223,30 @@ export function App() {
                 </Button>
               </div>
             </header>
-            <Tabs value={tab} onValueChange={(value) => navigate(value as Tab)}>
+            <Navigation.Root
+              value={tab}
+              onValueChange={(value) => navigate(value as Tab)}
+            >
               <main className="page-content" id="page-content">
-                <TabsContent value="subscription">
+                <Navigation.Content value="subscription">
                   <Overview
                     data={view.data}
                     onPlan={renew}
                     onConnect={() => navigate("connect")}
                     onPanel={openPanel}
                   />
-                </TabsContent>
-                <TabsContent value="plans">
+                </Navigation.Content>
+                <Navigation.Content value="plans">
                   <Plans data={view.data} onSelect={openPlan} />
-                </TabsContent>
-                <TabsContent value="connect">
+                </Navigation.Content>
+                <Navigation.Content value="connect">
                   <Connection
                     data={view.data}
                     onGuide={() => openPanel("guide")}
                     onPlan={() => navigate("plans")}
                   />
-                </TabsContent>
-                <TabsContent value="profile">
+                </Navigation.Content>
+                <Navigation.Content value="profile">
                   <Profile
                     data={view.data}
                     theme={theme}
@@ -281,19 +270,19 @@ export function App() {
                     }}
                     onHelp={() => openPanel("help")}
                   />
-                </TabsContent>
+                </Navigation.Content>
               </main>
               <div className="nav-dock">
-                <TabsList variant="dock" aria-label="Основная навигация">
+                <Navigation.List aria-label="Основная навигация">
                   {tabs.map((item) => (
-                    <TabsTrigger key={item.id} value={item.id}>
+                    <Navigation.Trigger key={item.id} value={item.id}>
                       <Glyph name={item.icon} />
                       <span>{item.label}</span>
-                    </TabsTrigger>
+                    </Navigation.Trigger>
                   ))}
-                </TabsList>
+                </Navigation.List>
               </div>
-            </Tabs>
+            </Navigation.Root>
           </div>
           <Suspense fallback={null}>
             {selectedPlan ? (
@@ -319,7 +308,7 @@ export function App() {
           </Suspense>
         </>
       ) : null}
-      <Toaster limit={3} />
+      <Toaster theme={theme} position="top-center" visibleToasts={3} />
     </>
   );
 }

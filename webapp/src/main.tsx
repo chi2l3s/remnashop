@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
 import { prepareTelegramWebApp } from "./telegram";
-import "./meniscus.css";
+import "./base.css";
 import "./styles.css";
 
 prepareTelegramWebApp();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RadioGroup } from "@/components/ui/radio-group";
+import { LiquidGlassRadioGroup as RadioGroup } from "@/components/liquid-glass-radio";
 import { ChoiceCard } from "./ChoiceCard";
 import { FamilyDrawer } from "./FamilyDrawer";
 import { Row, statuses, type Panel } from "./pages";
@@ -119,7 +119,6 @@ export function InfoDrawer({
           {s?.url ? (
             <Button
               className="secondary-button"
-              variant="outline"
               onClick={() => openExternalLink(s.url)}
             >
               Открыть инструкцию
@@ -156,7 +155,7 @@ export function InfoDrawer({
               <Glyph name="copy" />
             </Button>
           ) : null}
-          <Button className="text-button" onClick={onClose} variant="ghost">
+          <Button className="text-button" onClick={onClose}>
             Готово, спасибо
           </Button>
         </>

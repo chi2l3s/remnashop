@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from "react";
-import { RadioGroupItem } from "@/components/ui/radio-group";
+import type { ReactNode } from "react";
+import { LiquidGlassRadio } from "./components/liquid-glass-radio";
 
 export function ChoiceCard({
   value,
@@ -10,11 +10,9 @@ export function ChoiceCard({
   children: ReactNode;
   disabled?: boolean;
 }) {
-  const id = useId();
   return (
-    <label className="choice-row" htmlFor={id}>
+    <LiquidGlassRadio className="choice-row" value={value} disabled={disabled}>
       {children}
-      <RadioGroupItem id={id} value={value} disabled={disabled} />
-    </label>
+    </LiquidGlassRadio>
   );
 }
